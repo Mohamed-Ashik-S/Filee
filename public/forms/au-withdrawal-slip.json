@@ -1,0 +1,178 @@
+{
+  "id": "au-withdrawal-slip",
+  "title": {
+    "en": "AU Bank Withdrawal Slip",
+    "hi": "AU बैंक आहरण पर्ची"
+  },
+  "keywords": [
+    "withdraw",
+    "withdrawal",
+    "withdrawal slip",
+    "cash",
+    "take out money",
+    "withdraw money",
+    "au bank",
+    "au small finance",
+    "slip",
+    "पैसे निकालना",
+    "पैसे निकालने",
+    "निकासी",
+    "नकद",
+    "आहरण",
+    "आहरण पर्ची"
+  ],
+  "sample": false,
+  "badges": false,
+  "image": "forms/au-withdrawal-slip.jpg",
+  "source": {
+    "name": "AU Small Finance Bank: Withdrawal Slip (English / Hindi), customer service forms",
+    "url": "https://www.au.bank.in/pdfs/au-forms/customer-service-forms/Withdrawal-Slip-English-Hindi.pdf"
+  },
+  "bring": [
+    {
+      "en": "Your bank passbook or cheque book (for your account number)",
+      "hi": "आपकी बैंक पासबुक या चेक बुक (खाता संख्या के लिए)"
+    },
+    {
+      "en": "A pen, to sign the slip at the bank",
+      "hi": "पर्ची पर बैंक में हस्ताक्षर करने के लिए एक कलम"
+    }
+  ],
+  "fields": [
+    {
+      "id": "full_name",
+      "type": "name",
+      "label": {
+        "en": "Name of the account holder",
+        "hi": "खाताधारक का नाम"
+      },
+      "question": {
+        "en": "What is the account holder’s name?",
+        "hi": "खाताधारक का नाम क्या है?"
+      },
+      "box": {
+        "x": 0.4428,
+        "y": 0.16071,
+        "w": 0.30169,
+        "h": 0.11367
+      },
+      "help": {
+        "en": "Write it exactly as it is printed on your passbook.",
+        "hi": "इसे वैसे ही बताइए जैसे आपकी पासबुक पर छपा है।"
+      }
+    },
+    {
+      "id": "bank_account",
+      "type": "number",
+      "label": {
+        "en": "Account number",
+        "hi": "खाता क्रमांक"
+      },
+      "question": {
+        "en": "What is your bank account number?",
+        "hi": "आपका बैंक खाता नंबर क्या है?"
+      },
+      "box": {
+        "x": 0.43732,
+        "y": 0.30182,
+        "w": 0.31263,
+        "h": 0.11367
+      },
+      "cells": 16,
+      "help": {
+        "en": "On the first page of your passbook or on a cheque. It is not the 16 digits on your ATM card.",
+        "hi": "पासबुक के पहले पन्ने पर या चेक पर लिखा होता है। यह ATM कार्ड पर छपे 16 अंक नहीं हैं।"
+      },
+      "helpOpen": true
+    },
+    {
+      "id": "branch",
+      "type": "text",
+      "label": {
+        "en": "Branch",
+        "hi": "शाखा"
+      },
+      "question": {
+        "en": "Which bank branch are you at?",
+        "hi": "आप किस बैंक शाखा में हैं?"
+      },
+      "box": {
+        "x": 0.05231,
+        "y": 0.32142,
+        "w": 0.17031,
+        "h": 0.0588
+      },
+      "help": {
+        "en": "The branch name is at the top of your passbook, or on the board outside the bank.",
+        "hi": "शाखा का नाम आपकी पासबुक के ऊपर या बैंक के बाहर लगे बोर्ड पर लिखा होता है।"
+      }
+    },
+    {
+      "id": "amount",
+      "type": "number",
+      "label": {
+        "en": "Amount (Rs.)",
+        "hi": "राशि (रु.)"
+      },
+      "question": {
+        "en": "How much money do you want to take out, in rupees?",
+        "hi": "आप कितने रुपये निकालना चाहते हैं?"
+      },
+      "box": {
+        "x": 0.59242,
+        "y": 0.63108,
+        "w": 0.15328,
+        "h": 0.06272
+      },
+      "help": {
+        "en": "Say how much money you want to take out, in rupees. For example: five thousand.",
+        "hi": "बताइए कि आप कितने रुपये निकालना चाहते हैं। जैसे: पाँच हज़ार।"
+      }
+    },
+    {
+      "id": "amount_words",
+      "type": "text",
+      "label": {
+        "en": "Rupees (in words)",
+        "hi": "रुपये (शब्दों में)"
+      },
+      "question": {
+        "en": "What is the amount in words?",
+        "hi": "शब्दों में राशि क्या है?"
+      },
+      "box": {
+        "x": 0.20193,
+        "y": 0.49781,
+        "w": 0.46469,
+        "h": 0.0588
+      },
+      "derive": {
+        "from": "amount",
+        "as": "words",
+        "bare": true
+      }
+    },
+    {
+      "id": "date",
+      "type": "date",
+      "label": {
+        "en": "Date",
+        "hi": "दिनांक"
+      },
+      "question": {
+        "en": "What is today's date?",
+        "hi": "आज की तारीख क्या है?"
+      },
+      "box": {
+        "x": 0.66906,
+        "y": 0.07252,
+        "w": 0.0815,
+        "h": 0.05096
+      },
+      "derive": {
+        "as": "today"
+      },
+      "erase": true
+    }
+  ]
+}

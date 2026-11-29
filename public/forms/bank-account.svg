@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1274" viewBox="0 0 1000 1274" font-family="Arial, Helvetica, sans-serif">
+<rect width="1000" height="1274" fill="#ffffff"/>
+<rect x="12" y="12" width="976" height="1250" fill="none" stroke="#1f2a44" stroke-width="3"/>
+<rect x="12" y="12" width="976" height="110" fill="#e8eefc" stroke="#1f2a44" stroke-width="3"/>
+<text x="500" y="62" text-anchor="middle" font-size="32" font-weight="bold" fill="#1f2a44">SAMPLE BANK ACCOUNT OPENING FORM</text>
+<text x="500" y="98" text-anchor="middle" font-size="19" fill="#b3261e">Sample form for demonstration only. Not an official form.</text>
+<text x="40" y="158" font-size="18" fill="#444">Write answers in the boxes in BLOCK LETTERS. Fields marked with a number match your answer list.</text>
+<text x="40" y="223" font-size="21" fill="#111"><tspan font-weight="bold">1.</tspan> Full name</text>
+<rect x="360" y="190" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="40" y="301" font-size="21" fill="#111"><tspan font-weight="bold">2.</tspan> Father's / spouse's name</text>
+<rect x="360" y="268" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="40" y="379" font-size="21" fill="#111"><tspan font-weight="bold">3.</tspan> Date of birth</text>
+<rect x="360" y="346" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="40" y="457" font-size="21" fill="#111"><tspan font-weight="bold">4.</tspan> Gender</text>
+<rect x="360" y="424" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="952" y="469" text-anchor="end" font-size="13" fill="#8a93a8">Male / Female / Other</text>
+<text x="40" y="535" font-size="21" fill="#111"><tspan font-weight="bold">5.</tspan> Mobile number</text>
+<rect x="360" y="502" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<line x1="420" y1="502" x2="420" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="480" y1="502" x2="480" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="540" y1="502" x2="540" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="600" y1="502" x2="600" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="660" y1="502" x2="660" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="720" y1="502" x2="720" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="780" y1="502" x2="780" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="840" y1="502" x2="840" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="900" y1="502" x2="900" y2="554" stroke="#9aa5c0" stroke-width="1"/>
+<text x="40" y="613" font-size="21" fill="#111"><tspan font-weight="bold">6.</tspan> Aadhaar number</text>
+<rect x="360" y="580" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<line x1="410" y1="580" x2="410" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="460" y1="580" x2="460" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="510" y1="580" x2="510" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="560" y1="580" x2="560" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="610" y1="580" x2="610" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="660" y1="580" x2="660" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="710" y1="580" x2="710" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="760" y1="580" x2="760" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="810" y1="580" x2="810" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="860" y1="580" x2="860" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="910" y1="580" x2="910" y2="632" stroke="#9aa5c0" stroke-width="1"/>
+<text x="40" y="691" font-size="21" fill="#111"><tspan font-weight="bold">7.</tspan> Address</text>
+<rect x="360" y="658" width="600" height="110" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="40" y="827" font-size="21" fill="#111"><tspan font-weight="bold">8.</tspan> PIN code</text>
+<rect x="360" y="794" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<line x1="460" y1="794" x2="460" y2="846" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="560" y1="794" x2="560" y2="846" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="660" y1="794" x2="660" y2="846" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="760" y1="794" x2="760" y2="846" stroke="#9aa5c0" stroke-width="1"/>
+<line x1="860" y1="794" x2="860" y2="846" stroke="#9aa5c0" stroke-width="1"/>
+<text x="40" y="905" font-size="21" fill="#111"><tspan font-weight="bold">9.</tspan> Occupation</text>
+<rect x="360" y="872" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="40" y="983" font-size="21" fill="#111"><tspan font-weight="bold">10.</tspan> Nominee name</text>
+<rect x="360" y="950" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="40" y="1061" font-size="21" fill="#111"><tspan font-weight="bold">11.</tspan> Account type</text>
+<rect x="360" y="1028" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="952" y="1073" text-anchor="end" font-size="13" fill="#8a93a8">Savings / Current</text>
+<text x="40" y="1139" font-size="21" fill="#111"><tspan font-weight="bold">12.</tspan> Initial deposit (Rs.)</text>
+<rect x="360" y="1106" width="600" height="52" fill="#fff" stroke="#1f2a44" stroke-width="2"/>
+<text x="40" y="1230" font-size="20" fill="#111">Signature / thumb impression:</text>
+<line x1="330" y1="1228" x2="700" y2="1228" stroke="#1f2a44" stroke-width="2"/>
+</svg>

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4338ca">
+  <title>Filee</title>
+  <meta name="description" content="Fill any form by speaking. Upload a form or fetch one, answer by voice, get a filled copy to transcribe onto the paper form.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg' %3E%3Cdefs%3E%3ClinearGradient id='fva' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%234338ca'/%3E%3C/linearGradient%3E%3ClinearGradient id='fvb' gradientUnits='userSpaceOnUse' x1='0' y1='29' x2='0' y2='39'%3E%3Cstop offset='0' stop-color='%23fbbf24'/%3E%3Cstop offset='1' stop-color='%23f97316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='13' fill='url%28%23fva%29'/%3E%3Cpath d='M15 9.5h13.5L36 17v21a3.5 3.5 0 0 1-3.5 3.5h-17A3.5 3.5 0 0 1 12 38V13a3.5 3.5 0 0 1 3-3.5z' fill='%23fff'/%3E%3Cpath d='M28.5 9.5V15a2 2 0 0 0 2 2H36z' fill='%23c7cbf5'/%3E%3Cpath d='M16.5 21.5h9M16.5 25h6' stroke='%23c7cbf5' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cg stroke='url%28%23fvb%29' stroke-width='2.8' stroke-linecap='round' fill='none'%3E%3Cpath d='M17.5 33.5v2.5'/%3E%3Cpath d='M21.5 31v6.5'/%3E%3Cpath d='M25.5 32.5v4'/%3E%3Cpath d='M29.5 29.5v8.5'/%3E%3Cpath d='M32.5 33v3'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Icon sprite (stroke icons, 24x24) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17h.01"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></symbol>
+      <symbol id="i-kiosk" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M12 15v4M8 21h8"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#main" data-i18n="skipToMain">Skip to main content</a>
+
+  <header class="top">
+    <button class="brand" id="brand" type="button" aria-label="Home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><defs><linearGradient id="lga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#4338ca"/></linearGradient><linearGradient id="lgb" gradientUnits="userSpaceOnUse" x1="0" y1="29" x2="0" y2="39"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#lga)"/><path d="M15 9.5h13.5L36 17v21a3.5 3.5 0 0 1-3.5 3.5h-17A3.5 3.5 0 0 1 12 38V13a3.5 3.5 0 0 1 3-3.5z" fill="#fff"/><path d="M28.5 9.5V15a2 2 0 0 0 2 2H36z" fill="#c7cbf5"/><path d="M16.5 21.5h9M16.5 25h6" stroke="#c7cbf5" stroke-width="2.2" stroke-linecap="round" fill="none"/><g stroke="url(#lgb)" stroke-width="2.8" stroke-linecap="round" fill="none"><path d="M17.5 33.5v2.5"/><path d="M21.5 31v6.5"/><path d="M25.5 32.5v4"/><path d="M29.5 29.5v8.5"/><path d="M32.5 33v3"/></g></svg></span>
+      <span class="brand-name" data-i18n="appName">Filee</span>
+    </button>
+    <div class="top-actions">
+    <label class="switch guide-switch" title="Voice guide on / off"><input type="checkbox" id="opt-guide" checked><i></i><span data-i18n="guideLabel">Guide</span></label>
+    <button type="button" class="icon-btn" id="guide-btn" aria-label="Voice guide"><svg class="ic"><use href="#i-volume"/></svg><span class="icon-btn-text" data-i18n="guideBtn">Voice guide</span></button>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
+    </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <!-- LANGUAGE CHOICE (first step) -->
+    <section id="screen-lang" class="screen narrow" aria-labelledby="lang-title">
+      <ol class="stepper" aria-label="Setup">
+        <li class="current"><b>1</b><span data-i18n="stepLanguage">Language</span></li>
+        <li><b>2</b><span data-i18n="stepVoice">Voice input</span></li>
+        <li><b>3</b><span data-i18n="stepForm">Your form</span></li>
+      </ol>
+      <h1 id="lang-title" class="h-center">Choose your language <span class="alt">अपनी भाषा चुनें</span></h1>
+      <p class="lead h-center" data-i18n="chooseLangLead">You can change this at any time.</p>
+      <div class="choices">
+        <button type="button" class="choice" id="lang-en" lang="en">
+          <span class="glyph">A</span>
+          <span class="choice-title">English</span>
+          <span class="choice-sub">Questions and answers in English</span>
+        </button>
+        <button type="button" class="choice" id="lang-hi" lang="hi">
+          <span class="glyph">अ</span>
+          <span class="choice-title">हिन्दी</span>
+          <span class="choice-sub">सवाल और जवाब हिन्दी में</span>
+        </button>
+      </div>
+      <button type="button" class="say-btn" data-say="lang"><svg class="ic"><use href="#i-mic"/></svg><span>Voice · आवाज़</span></button>
+      <p class="msg h-center" id="say-msg-lang" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- VOICE INPUT CHOICE -->
+    <section id="screen-voice" class="screen narrow" hidden aria-labelledby="voice-title">
+      <ol class="stepper" aria-label="Setup">
+        <li class="done"><b><svg class="ic"><use href="#i-check"/></svg></b><span data-i18n="stepLanguage">Language</span></li>
+        <li class="current"><b>2</b><span data-i18n="stepVoice">Voice input</span></li>
+        <li><b>3</b><span data-i18n="stepForm">Your form</span></li>
+      </ol>
+      <h1 id="voice-title" class="h-center" data-i18n="voiceTitle">How will you speak your answers?</h1>
+      <p class="lead h-center" data-i18n="voiceLead">Pick one. You can always type instead, and you can change this later.</p>
+      <div class="choices">
+        <button type="button" class="choice" id="voice-wispr">
+          <span class="tile tile-indigo"><svg class="ic"><use href="#i-keyboard"/></svg></span>
+          <span class="choice-title" data-i18n="wisprTitle">Wispr Flow</span>
+          <span class="choice-sub" data-i18n="wisprSub">Dictate with the Wispr Flow app. It types your words into the answer box.</span>
+        </button>
+        <button type="button" class="choice" id="voice-browser">
+          <span class="tile tile-amber"><svg class="ic"><use href="#i-mic"/></svg></span>
+          <span class="choice-title" data-i18n="browserTitle">Browser microphone</span>
+          <span class="choice-sub" data-i18n="browserSub">Use this page's own microphone button. It can listen automatically after each question.</span>
+        </button>
+      </div>
+      <button type="button" class="say-btn" data-say="voice"><svg class="ic"><use href="#i-mic"/></svg><span data-i18n="sayVoice">Or just say “yes” if you have Wispr Flow, or “no”</span></button>
+      <p class="msg h-center" id="say-msg-voice" role="status" aria-live="polite"></p>
+      <p class="warn" id="voice-browser-warn" hidden data-i18n="voiceNoMic">This browser cannot listen to your voice.</p>
+      <button type="button" class="link-btn h-center-btn" data-goto="home"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="back">Back</span></button>
+    </section>
+
+    <!-- HOME -->
+    <section id="screen-home" class="screen" hidden aria-labelledby="home-title">
+      <div class="hero">
+        <div class="hero-text">
+          <span class="pill" data-i18n="heroBadge">Hindi and English · Free · No sign-up</span>
+          <h1 id="home-title" data-i18n="homeTitle">Fill any form by speaking</h1>
+          <p class="lead" data-i18n="homeLead">Choose a form. I will ask one question at a time. Answer by voice or typing.</p>
+          <div class="cta-row">
+            <button type="button" class="cta" id="btn-fetch">
+              <span class="cta-ic"><svg class="ic"><use href="#i-file"/></svg></span>
+              <span class="cta-text"><b data-i18n="fetchTitle">Fetch a form</b><small data-i18n="fetchSub">Pick from ready forms: bank account, old-age pension</small></span>
+              <svg class="ic cta-arrow"><use href="#i-right"/></svg>
+            </button>
+            <button type="button" class="cta alt-cta" id="btn-upload">
+              <span class="cta-ic"><svg class="ic"><use href="#i-camera"/></svg></span>
+              <span class="cta-text"><b data-i18n="uploadTitle">Upload a form</b><small data-i18n="uploadSub">Take or pick a photo of a blank form</small></span>
+              <svg class="ic cta-arrow"><use href="#i-right"/></svg>
+            </button>
+          </div>
+          <button type="button" class="say-btn" data-say="home"><svg class="ic"><use href="#i-mic"/></svg><span data-i18n="sayHome">Or just say “list” or “photo”</span></button>
+          <p class="msg" id="say-msg-home" role="status" aria-live="polite"></p>
+          <p class="voice-current" id="voice-current" hidden>
+            <svg class="ic"><use href="#i-mic"/></svg>
+            <span id="voice-current-text"></span>
+            <button type="button" class="link-btn" id="voice-change" data-i18n="voiceChange">Change</button>
+          </p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 420 380" role="img">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
+              <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+              <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#312e81" flood-opacity=".22"/></filter>
+            </defs>
+            <circle cx="210" cy="190" r="168" fill="#e0e7ff"/>
+            <circle cx="210" cy="190" r="118" fill="#eef2ff"/>
+            <g filter="url(#sh)">
+              <rect x="92" y="46" width="236" height="294" rx="18" fill="#fff"/>
+              <rect x="92" y="46" width="236" height="52" rx="18" fill="url(#g1)"/>
+              <rect x="92" y="80" width="236" height="18" fill="url(#g1)"/>
+              <rect x="112" y="62" width="96" height="10" rx="5" fill="#fff" opacity=".9"/>
+              <g fill="#e5e7f2"><rect x="112" y="118" width="70" height="8" rx="4"/><rect x="112" y="162" width="70" height="8" rx="4"/><rect x="112" y="206" width="70" height="8" rx="4"/><rect x="112" y="250" width="70" height="8" rx="4"/></g>
+              <g fill="#fff" stroke="#c7cbe0" stroke-width="1.6"><rect x="112" y="132" width="196" height="22" rx="6"/><rect x="112" y="176" width="196" height="22" rx="6"/><rect x="112" y="220" width="196" height="22" rx="6"/><rect x="112" y="264" width="196" height="22" rx="6"/></g>
+              <text x="122" y="148" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">RAMESH KUMAR SINGH</text>
+              <text x="122" y="192" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">15 / 03 / 1950</text>
+              <text x="122" y="236" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">1 2 3 4  5 6 7 8  9 0 1 2</text>
+              <circle cx="291" cy="299" r="15" fill="#10b981"/><path d="M283 299l6 6 11-12" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="112" y="296" width="96" height="8" rx="4" fill="#e5e7f2"/>
+            </g>
+            <g filter="url(#sh)">
+              <circle cx="334" cy="108" r="44" fill="url(#g2)"/>
+              <g stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"><rect x="324" y="86" width="20" height="32" rx="10" fill="#fff" stroke="none"/><path d="M316 112a18 18 0 0 0 36 0M334 130v8"/></g>
+            </g>
+            <g stroke="#f97316" stroke-width="5" stroke-linecap="round" opacity=".55" fill="none"><path d="M386 92c10 10 10 30 0 40"/><path d="M400 80c18 18 18 52 0 70" opacity=".6"/></g>
+          </svg>
+        </div>
+      </div>
+
+      <ul class="trust">
+        <li><svg class="ic"><use href="#i-shield"/></svg><span data-i18n="trust1">Answers never leave your browser</span></li>
+        <li><svg class="ic"><use href="#i-mic"/></svg><span data-i18n="trust2">Works with Wispr Flow</span></li>
+        <li><svg class="ic"><use href="#i-file"/></svg><span data-i18n="trust3">Real government forms</span></li>
+      </ul>
+
+      <h2 class="section-title" data-i18n="howTitle">How it works</h2>
+      <div class="how">
+        <div class="how-card"><span class="how-n">1</span><h3 data-i18n="how1t">Say it</h3><p data-i18n="how1d">One question at a time, read aloud. Answer by voice or typing.</p></div>
+        <div class="how-card"><span class="how-n">2</span><h3 data-i18n="how2t">Check it</h3><p data-i18n="how2d">Numbers are read back digit by digit. Fix anything by saying “change address”.</p></div>
+        <div class="how-card"><span class="how-n">3</span><h3 data-i18n="how3t">Copy it</h3><p data-i18n="how3d">See your answers written on the form, then copy them onto the paper.</p></div>
+      </div>
+
+      <p class="note" id="voice-support-note"></p>
+      <label class="kiosk-toggle"><input type="checkbox" id="opt-kiosk"> <svg class="ic"><use href="#i-kiosk"/></svg> <span data-i18n="kioskLabel">Kiosk mode (bigger buttons, clears itself after use)</span></label>
+    </section>
+
+    <!-- FETCH -->
+    <section id="screen-fetch" class="screen narrow" hidden aria-labelledby="fetch-title">
+      <button type="button" class="link-btn" data-goto="home"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="back">Back</span></button>
+      <h1 id="fetch-title" data-i18n="fetchHeading">Which form do you need?</h1>
+      <p class="lead" data-i18n="fetchLead">Say or type the name, like “pension” or “bank account”. Or tap a form below.</p>
+      <div class="answer-row">
+        <div class="input-wrap">
+          <input id="fetch-q" type="text" autocomplete="off" data-i18n-placeholder="fetchPlaceholder" placeholder="Say or type the form name">
+          <button type="button" class="mic" id="fetch-mic" aria-label="Speak"><svg class="ic"><use href="#i-mic"/></svg></button>
+        </div>
+        <button type="button" class="primary" id="fetch-go" data-i18n="find">Find</button>
+      </div>
+      <p class="msg" id="fetch-msg" role="status" aria-live="polite"></p>
+      <div class="form-list" id="form-list"></div>
+    </section>
+
+    <!-- UPLOAD -->
+    <section id="screen-upload" class="screen narrow" hidden aria-labelledby="upload-title">
+      <button type="button" class="link-btn" data-goto="home"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="back">Back</span></button>
+      <h1 id="upload-title" data-i18n="uploadHeading">Upload a form</h1>
+      <p class="lead" data-i18n="uploadLead">Take a clear, straight photo of a blank form.</p>
+      <p class="warn" data-i18n="blankOnly">Only upload a blank form. Do not upload a form with your details on it.</p>
+      <label class="dropzone">
+        <span class="tile tile-indigo"><svg class="ic"><use href="#i-camera"/></svg></span>
+        <span class="dz-title" data-i18n="choosePhoto">Take or choose a photo</span>
+        <input id="photo-input" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+      <p class="msg" id="upload-msg" role="status" aria-live="polite"></p>
+      <div id="demo-banner" class="banner" hidden></div>
+      <img id="photo-preview" alt="" hidden>
+    </section>
+
+    <!-- KEEP THESE READY -->
+    <section id="screen-bring" class="screen narrow" hidden aria-labelledby="bring-title">
+      <button type="button" class="link-btn" id="bring-back"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="back">Back</span></button>
+      <h1 id="bring-title" data-i18n="bringTitle">Keep these ready</h1>
+      <p class="lead" data-i18n="bringLead">Please keep these with you. You can still go on without them.</p>
+      <p class="form-name-line" id="bring-form"></p>
+      <ul class="bring-list" id="bring-list"></ul>
+      <p class="tip-line"><svg class="ic"><use href="#i-help"/></svg><span data-i18n="bringTip">Do not have something? No problem. Say “I don’t have it” on that question and we will list it for you at the end.</span></p>
+      <button type="button" class="say-btn" data-say="bring"><svg class="ic"><use href="#i-mic"/></svg><span data-i18n="sayBring">Or just say “I am ready”</span></button>
+      <p class="msg" id="say-msg-bring" role="status" aria-live="polite"></p>
+      <button type="button" class="primary big" id="bring-start"><span data-i18n="bringStart">I am ready. Start</span><svg class="ic"><use href="#i-right"/></svg></button>
+    </section>
+
+    <!-- FILL -->
+    <section id="screen-fill" class="screen" hidden aria-labelledby="q-text">
+      <div class="fill-head">
+        <button type="button" class="link-btn" id="fill-exit"><svg class="ic"><use href="#i-x"/></svg><span data-i18n="exit">Exit</span></button>
+        <span class="form-name" id="fill-form-name"></span>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+
+      <div class="fill-layout">
+      <aside class="live-form" aria-label="Live form preview">
+        <div class="paper"><canvas id="live-canvas" role="img" aria-label="The form, filling in as you answer"></canvas></div>
+        <p class="live-caption"><span class="live-dot" aria-hidden="true"></span><span data-i18n="liveCaption">Live preview: your answers appear on the form as you give them.</span></p>
+      </aside>
+      <div class="fill-main">
+      <div class="lens" aria-hidden="true"><canvas id="lens-canvas" width="1000" height="260"></canvas></div>
+
+      <div class="q-card">
+        <span id="progress-text" class="kicker"></span>
+        <h2 id="q-text" class="question" tabindex="-1"></h2>
+        <p class="hint" id="q-hint"></p>
+        <div class="help" id="help-box" hidden>
+          <button type="button" class="help-toggle" id="help-toggle" aria-expanded="false" aria-controls="help-body"><svg class="ic"><use href="#i-help"/></svg><span data-i18n="helpWhere">Where do I find this?</span></button>
+          <div class="help-body" id="help-body" hidden>
+            <p id="help-text"></p>
+            <button type="button" class="link-btn" id="help-read"><svg class="ic"><use href="#i-volume"/></svg><span data-i18n="readIt">Read it to me</span></button>
+          </div>
+        </div>
+        <div class="options" id="q-options"></div>
+
+        <div id="answer-panel">
+          <label class="sr-only" for="answer" data-i18n="yourAnswer">Your answer</label>
+          <div class="answer-row">
+            <div class="input-wrap">
+              <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="answerPlaceholder" placeholder="Speak or type your answer">
+              <button type="button" class="mic" id="btn-mic" aria-label="Speak"><svg class="ic"><use href="#i-mic"/></svg></button>
+            </div>
+            <button type="button" class="primary" id="btn-next"><span data-i18n="next">Next</span><svg class="ic"><use href="#i-right"/></svg></button>
+          </div>
+          <p class="listening" id="listening" hidden><span class="bars"><i></i><i></i><i></i><i></i></span><span data-i18n="listening">Listening…</span></p>
+        </div>
+
+        <div id="confirm-panel" class="confirm" hidden>
+          <p class="confirm-label" data-i18n="isThisRight">Is this right?</p>
+          <p class="digits" id="confirm-digits" aria-live="polite"></p>
+          <div class="row center">
+            <button type="button" class="primary big" id="confirm-yes"><svg class="ic"><use href="#i-check"/></svg><span data-i18n="yes">Yes</span></button>
+            <button type="button" class="secondary big" id="confirm-no"><svg class="ic"><use href="#i-x"/></svg><span data-i18n="no">No</span></button>
+          </div>
+        </div>
+
+        <p class="msg" id="fill-msg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="nav">
+        <button type="button" class="ghost" id="btn-back"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="backBtn">Back</span></button>
+        <button type="button" class="ghost" id="btn-repeat"><svg class="ic"><use href="#i-repeat"/></svg><span data-i18n="repeat">Repeat</span></button>
+        <button type="button" class="ghost" id="btn-later" hidden><span data-i18n="noHave">I don’t have this</span></button>
+        <button type="button" class="ghost" id="btn-skip"><span data-i18n="skip">Skip</span><svg class="ic"><use href="#i-right"/></svg></button>
+      </div>
+
+      <div class="settings">
+        <label class="switch"><input type="checkbox" id="opt-voice" checked><i></i><span data-i18n="readAloud">Read questions aloud</span></label>
+        <label class="switch toggle-auto"><input type="checkbox" id="opt-auto" checked><i></i><span data-i18n="autoListen">Listen automatically</span></label>
+        <button type="button" class="link-btn" id="voice-switch"></button>
+      </div>
+      <p class="voice-tip" id="voice-tip"></p>
+      <p class="note" data-i18n="commandsNote">Say “repeat”, “skip” or “back” at any time.</p>
+      </div>
+      </div>
+    </section>
+
+    <!-- REVIEW -->
+    <section id="screen-review" class="screen narrow" hidden aria-labelledby="review-title">
+      <h1 id="review-title" data-i18n="reviewHeading">Check your answers</h1>
+      <p class="lead" data-i18n="reviewLead">Say “change address” or tap Change to fix an answer. Say “yes” when all are correct.</p>
+      <ol id="review-list" class="review-list"></ol>
+      <div class="answer-row">
+        <div class="input-wrap">
+          <input id="review-cmd" type="text" autocomplete="off" data-i18n-placeholder="reviewPlaceholder" placeholder="Say or type: change address / yes">
+          <button type="button" class="mic" id="review-mic" aria-label="Speak"><svg class="ic"><use href="#i-mic"/></svg></button>
+        </div>
+        <button type="button" class="secondary" id="review-go" data-i18n="send">Send</button>
+      </div>
+      <p class="msg" id="review-msg" role="status" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" class="secondary" id="review-read"><svg class="ic"><use href="#i-volume"/></svg><span data-i18n="readAll">Read all answers aloud</span></button>
+        <button type="button" class="primary big" id="review-confirm"><svg class="ic"><use href="#i-check"/></svg><span data-i18n="allCorrect">All correct. Show my form</span></button>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="screen-result" class="screen" hidden aria-labelledby="result-title">
+      <div class="result-head no-print">
+        <div>
+          <h1 id="result-title" data-i18n="resultHeading">Your filled form</h1>
+          <p class="lead" data-i18n="resultLead">Copy these answers onto your paper form, in the same numbered order.</p>
+        </div>
+        <div class="row actions">
+          <button type="button" class="primary" id="btn-download"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="download">Download image</span></button>
+          <button type="button" class="secondary" id="btn-print"><svg class="ic"><use href="#i-print"/></svg><span data-i18n="print">Print</span></button>
+          <button type="button" class="secondary" id="btn-copy"><svg class="ic"><use href="#i-copy"/></svg><span id="btn-copy-label" data-i18n="copy">Copy answers</span></button>
+        </div>
+      </div>
+      <div class="still card" id="still-card" hidden>
+        <h3><svg class="ic"><use href="#i-list"/></svg><span data-i18n="stillTitle">Still to fill in by hand</span></h3>
+        <p class="still-lead" data-i18n="stillLead">You left these blank. Here is where to find them.</p>
+        <ul id="still-list"></ul>
+      </div>
+      <div class="result-grid">
+        <div class="paper"><canvas id="result-canvas" aria-label="Filled form image"></canvas></div>
+        <aside class="card answers-card">
+          <h3 data-i18n="answerList">Your answers</h3>
+          <ol id="result-list" class="answer-list"></ol>
+        </aside>
+      </div>
+      <div class="row no-print result-foot">
+        <button type="button" class="secondary" id="btn-edit-more"><svg class="ic"><use href="#i-edit"/></svg><span data-i18n="editMore">Change an answer</span></button>
+        <button type="button" class="danger big" id="btn-finish"><svg class="ic"><use href="#i-trash"/></svg><span data-i18n="finish">Finish and clear everything</span></button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot no-print">
+    <svg class="ic"><use href="#i-shield"/></svg>
+    <span data-i18n="footer">Built for the Scaler × Wispr Flow hackathon by Team Token Titans</span>
+  </footer>
+
+  <!-- Voice guide: dim layer, and the caption bar at the bottom -->
+  <div class="guide-dim" id="guide-dim" hidden></div>
+  <div class="coach" id="coach" hidden role="status" aria-live="polite">
+    <div class="coach-main">
+      <span class="coach-ic" aria-hidden="true"><svg class="ic"><use href="#i-volume"/></svg></span>
+      <p id="coach-text"></p>
+      <div class="coach-actions">
+        <button type="button" class="coach-btn" id="coach-replay" aria-label="Hear it again"><svg class="ic"><use href="#i-repeat"/></svg></button>
+        <button type="button" class="coach-btn" id="coach-stop" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <button type="button" class="coach-off" id="coach-off" data-i18n="guideOff">Do not show the guide again</button>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
