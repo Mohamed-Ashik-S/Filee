@@ -304,7 +304,7 @@ const ROMAN_HI = {
   naam: 'नाम', nam: 'नाम', khata: 'खाता', khaata: 'खाता', account: 'खाता',
   rashi: 'राशि', raashi: 'राशि', paisa: 'राशि', paise: 'राशि',
   hastakshar: 'हस्ताक्षर', sign: 'हस्ताक्षर', tareekh: 'तारीख', tarikh: 'तारीख', taareekh: 'तारीख',
-  pata: 'पता', umra: 'उम्र', umar: 'उम्र', mobile: 'मोबाइल', phone: 'फ़ोन',
+  pata: 'पता', umra: 'आयु', umar: 'आयु', age: 'आयु', aayu: 'आयु', ayu: 'आयु', janmatithi: 'जन्म', mobile: 'मोबाइल', phone: 'फ़ोन',
 };
 
 export function findFieldByText(fields, text, lang = 'en') {
