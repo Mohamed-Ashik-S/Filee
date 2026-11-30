@@ -196,6 +196,11 @@ const test = (name, fn) => { fn(); passed++; console.log('ok  -', name); };
     assert.strictEqual(which('राशि बदलो'), 'amount');
     assert.strictEqual(which('change account number'), 'bank_account');
     assert.strictEqual(which('change branch'), 'branch');
+    assert.strictEqual(which('shaakha badlo'), 'branch');
+    assert.strictEqual(which('khata number badlo'), 'bank_account');
+    assert.strictEqual(which('naam badlo'), 'full_name');
+    assert.strictEqual(which('rashi badlo'), 'amount');
+    assert.ok(F.isChangeRequest('shaakha badlo'));
   });
 
   test('form library keyword matching', () => {

@@ -296,7 +296,16 @@ export function parseCommand(text) {
 
 // "change address", "edit 3", "बदलो पता" -> index of the field, or -1
 const STOP = new Set(['change', 'edit', 'correct', 'fix', 'redo', 'update', 'my', 'the', 'field', 'please', 'to', 'of',
-  'badlo', 'badal', 'sudharo', 'बदलो', 'बदलें', 'बदल', 'सुधारो', 'सुधारें', 'ठीक', 'करो', 'कीजिए', 'का', 'की', 'मेरा', 'मेरी']);
+  'badlo', 'badal', 'badlen', 'badlein', 'badalna', 'badalo', 'sudharo', 'karo', 'ka', 'ki', 'mera', 'meri', 'बदलो', 'बदलें', 'बदल', 'सुधारो', 'सुधारें', 'ठीक', 'करो', 'कीजिए', 'का', 'की', 'मेरा', 'मेरी']);
+
+// Hindi typed in Roman letters ("shaakha badlo") -> the Devanagari word used in the labels
+const ROMAN_HI = {
+  shaakha: 'शाखा', ब्रांच: 'शाखा', branch: 'शाखा', shakha: 'शाखा', shaka: 'शाखा', saakha: 'शाखा',
+  naam: 'नाम', nam: 'नाम', khata: 'खाता', khaata: 'खाता', account: 'खाता',
+  rashi: 'राशि', raashi: 'राशि', paisa: 'राशि', paise: 'राशि',
+  hastakshar: 'हस्ताक्षर', sign: 'हस्ताक्षर', tareekh: 'तारीख', tarikh: 'तारीख', taareekh: 'तारीख',
+  pata: 'पता', umra: 'उम्र', umar: 'उम्र', mobile: 'मोबाइल', phone: 'फ़ोन',
+};
 
 export function findFieldByText(fields, text, lang = 'en') {
   const q = clean(text);
@@ -305,7 +314,7 @@ export function findFieldByText(fields, text, lang = 'en') {
     const i = Number(m[1]) - 1;
     if (i >= 0 && i < fields.length) return i;
   }
-  const words = q.split(' ').filter((w) => w && !STOP.has(w) && !/^\d+$/.test(w));
+  const words = q.split(' ').filter((w) => w && !STOP.has(w) && !/^\d+$/.test(w)).map((w) => ROMAN_HI[w] || w);
   if (!words.length) return -1;
   let best = -1;
   let bestScore = 0;
@@ -327,5 +336,5 @@ export function findFieldByText(fields, text, lang = 'en') {
 // Does the text look like it is asking to change something? (used in the review step)
 export function isChangeRequest(text) {
   const c = clean(text);
-  return /\b(change|edit|correct|fix|redo|update|badlo|badal|sudharo)\b/.test(c) || /(बदलो|बदलें|बदल|सुधारो|सुधारें|ठीक करो)/.test(c);
+  return /\b(change|edit|correct|fix|redo|update|badlo|badal|badlen|badlein|badalo|badalna|sudharo)\b/.test(c) || /(बदलो|बदलें|बदल|सुधारो|सुधारें|ठीक करो)/.test(c);
 }
