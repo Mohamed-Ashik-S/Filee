@@ -2,6 +2,8 @@
 
 **Fill any form by speaking, at home or at your nearest service centre.**
 
+**Live demo: https://filee-public.vercel.app/** (best in Chrome or Edge, on a laptop or a phone). To run it yourself: `docker compose up --build`, then open http://localhost:3000.
+
 Built by Team Token Titans for the Scaler × Wispr Flow hackathon (theme: Everyday access for all, with a government / civic services add-on).
 
 Many people find paper forms hard: small print, unfamiliar words, typing in English. Filee asks one question at a time, aloud, in Hindi or English. You answer by speaking (Wispr Flow, the browser microphone) or typing. It reads your answers back, lets you correct them by voice, then shows the form with your answers written on it so you can copy them onto the paper form.
