@@ -295,7 +295,7 @@ export function parseCommand(text) {
 }
 
 // "change address", "edit 3", "बदलो पता" -> index of the field, or -1
-const STOP = new Set(['change', 'edit', 'correct', 'fix', 'redo', 'update', 'my', 'the', 'number', 'field', 'please', 'to', 'of',
+const STOP = new Set(['change', 'edit', 'correct', 'fix', 'redo', 'update', 'my', 'the', 'field', 'please', 'to', 'of',
   'badlo', 'badal', 'sudharo', 'बदलो', 'बदलें', 'बदल', 'सुधारो', 'सुधारें', 'ठीक', 'करो', 'कीजिए', 'का', 'की', 'मेरा', 'मेरी']);
 
 export function findFieldByText(fields, text, lang = 'en') {
@@ -311,8 +311,14 @@ export function findFieldByText(fields, text, lang = 'en') {
   let bestScore = 0;
   fields.forEach((fld, i) => {
     const label = clean(`${fld.label.en} ${fld.label.hi || ''} ${fld.id.replace(/_/g, ' ')}`);
+    const labelWords = label.split(' ');
     let score = 0;
-    for (const w of words) if (w.length > 1 && label.includes(w)) score += w.length;
+    for (const w of words) {
+      if (w.length < 2) continue;
+      // A whole-word match counts double, so "खाता" (account) picks "खाता क्रमांक" and not "खाताधारक का नाम" (account holder's name)
+      if (labelWords.includes(w)) score += w.length * 2;
+      else if (label.includes(w)) score += w.length;
+    }
     if (score > bestScore) { bestScore = score; best = i; }
   });
   return best;

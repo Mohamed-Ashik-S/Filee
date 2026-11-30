@@ -186,6 +186,18 @@ const test = (name, fn) => { fn(); passed++; console.log('ok  -', name); };
     assert.strictEqual(F.findFieldByText(bank.fields, 'change the weather'), -1);
   });
 
+  test('Hindi "change ..." requests find the right field on the withdrawal slip', () => {
+    const au = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'forms', 'au-withdrawal-slip.json'), 'utf8'));
+    const which = (text) => { const i = F.findFieldByText(au.fields, text, 'hi'); return i >= 0 ? au.fields[i].id : null; };
+    assert.strictEqual(which('खाता नंबर बदलो'), 'bank_account'); // used to pick the account holder's NAME
+    assert.strictEqual(which('खाताधारक का नाम बदलो'), 'full_name');
+    assert.strictEqual(which('नाम बदलो'), 'full_name');
+    assert.strictEqual(which('शाखा बदलो'), 'branch');
+    assert.strictEqual(which('राशि बदलो'), 'amount');
+    assert.strictEqual(which('change account number'), 'bank_account');
+    assert.strictEqual(which('change branch'), 'branch');
+  });
+
   test('form library keyword matching', () => {
     const lib = [manipur, bank, withdrawal, pension];
     assert.strictEqual(matchForm(lib, 'I need a pension form').id, 'manipur-old-age-pension');
