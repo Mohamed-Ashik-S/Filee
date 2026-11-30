@@ -22,6 +22,7 @@ Without Node or Docker: `npm install && npm start`.
 |---|---|
 | **For people who do not know the answers** | Before the first question the app lists what to keep ready (for the Manipur form, taken from the form's own "Documents required" box). Hard questions (Aadhaar, IFSC code, account number, PIN, income, category) have a plain-language "Where do I find this?" panel that can be read aloud, and IFSC and account number open it by default. Saying or tapping "I don't have this" (or "I don't know") leaves the field blank without nagging, and the result screen lists every blank field with where to find it. |
 | **Live form while you answer** | The question screen is split: the actual form on the left, the question on the right. The field being asked is highlighted, and each answer is written onto the form (and fades in) as soon as you give it. On phones a zoomed strip of the current field sits above the question. |
+| **Landing page** | The first thing people see: what Filee is, why forms are a wall (19.1% of people aged 7+ in India cannot read and write, 149 million are 60 or older; sources on the page), how it works in four steps, what it does, and who it is for. **Get started** opens the language screen. It is in Hindi and English. |
 | **Voice guide for people who cannot read the screens** | On each screen the first time it is shown, a voice (in the chosen language) says what to do while the button it means glows and the same sentence shows in a bar at the bottom: language, "Do you have Wispr Flow?", "pick from a list or take a photo?", what to keep ready, how to answer, how to check, how to print. On the first three screens you can just answer out loud ("English" / "Hindi", "yes" / "no", "list" / "photo") and it moves on by itself. The **Guide** switch in the header turns the guide off (remembered on that device) and the **Voice guide** button plays the current screen again. Any tap or key press stops it, so it never talks over you. |
 | **Setup steps** | First choose a language (English or Hindi), then how you will speak: **Wispr Flow** (types into the answer box and the app moves on by itself about a second after dictation; our mic buttons are hidden) or the **browser microphone** (listens automatically after each question). You can switch any time. |
 | **Kiosk mode** | A tick box on the home screen. Bigger text and buttons, and everything clears after 2 minutes of no activity or after Finish, then returns to the language screen for the next person. |
@@ -107,7 +108,7 @@ Same terms as above: shown only to demonstrate the app, we are not affiliated wi
 
 ## Voice guide notes
 
-- Browsers block speech until the person has tapped once, so on the very first screen (language) the guide shows its captions and glow but may stay silent until the first tap. After that it speaks.
+- Browsers block speech until the person has tapped once. The landing page comes first, so by the time the language screen opens the person has already tapped **Get started** and the guide can speak.
 - The spoken replies use the browser microphone, so Chrome asks for microphone permission. If it is blocked, the buttons still work.
 - The only thing remembered on the device is the guide on/off switch. Answers are never stored.
 

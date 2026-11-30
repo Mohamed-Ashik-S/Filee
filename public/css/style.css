@@ -328,6 +328,33 @@ input[type="text"]:focus { outline: none; border-color: var(--indigo-500); box-s
 .answer-list span { font-weight: 800; font-size: 1.1rem; }
 .result-foot { margin-top: 26px; justify-content: space-between; }
 
+/* ---------- landing page ---------- */
+.landing h1 { font-size: clamp(2.3rem, 6vw, 3.8rem); }
+.ld-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.ld-band { margin: 56px 0 0; padding: clamp(24px, 4vw, 40px); border-radius: 28px; background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff; box-shadow: var(--shadow-lg); }
+.ld-band h2 { color: #fff; font-size: clamp(1.5rem, 3.4vw, 2.1rem); margin: 0 0 10px; }
+.ld-text { color: #cdd3f7; max-width: 62ch; margin: 0 0 22px; font-size: 1.08rem; }
+.ld-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.ld-stat { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); border-radius: 20px; padding: 18px 22px; }
+.ld-big { font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 800; line-height: 1; color: var(--amber-400); letter-spacing: -.03em; }
+.ld-stat p { margin: 8px 0 0; color: #e4e7ff; font-size: .98rem; }
+.ld-title { text-align: center; margin: 64px 0 22px; font-size: clamp(1.5rem, 3.6vw, 2.2rem); letter-spacing: -.03em; }
+.ld-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.ld-step, .ld-feat, .ld-w { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-sm); }
+.ld-step h3, .ld-feat h3, .ld-w h3 { font-size: 1.12rem; margin: 12px 0 6px; }
+.ld-step p, .ld-feat p, .ld-w p { margin: 0; color: var(--muted); font-size: .97rem; }
+.ld-feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+.ld-feat .tile { width: 54px; height: 54px; border-radius: 16px; margin: 0; }
+.ld-feat .tile .ic { width: 26px; height: 26px; }
+.ld-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.ld-w { border-top: 4px solid var(--indigo-500); }
+.ld-cta { margin: 64px 0 0; text-align: center; padding: clamp(28px, 5vw, 52px) 20px; border-radius: 28px; background: linear-gradient(135deg, var(--indigo-500), var(--indigo-700)); color: #fff; box-shadow: var(--shadow-lg); }
+.ld-cta h2 { color: #fff; margin: 0 0 8px; font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -.03em; }
+.ld-cta p { margin: 0 auto 22px; color: #e0e4ff; max-width: 52ch; }
+.cta-light { display: inline-flex; align-items: center; gap: 10px; background: #fff; color: var(--indigo-700); border: 0; border-radius: 16px; min-height: 58px; padding: 0 30px; font-weight: 800; font-size: 1.1rem; box-shadow: 0 14px 30px rgba(15, 23, 42, .25); transition: transform .12s; }
+.cta-light:hover { transform: translateY(-2px); }
+.ld-src { text-align: center; margin-top: 22px; }
+
 /* ---------- spoken choices: "just say it" ---------- */
 .say-btn { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px auto 0; padding: 12px 22px; border-radius: 999px; border: 2px dashed #b8bff0; background: rgba(255, 255, 255, .8); color: var(--indigo-700); font-weight: 700; font-size: 1rem; }
 .say-btn:hover { border-color: var(--indigo-500); background: #fff; }

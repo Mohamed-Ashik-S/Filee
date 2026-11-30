@@ -11,7 +11,7 @@ The demo is built around the **real Manipur Old Age Pension form**: it shows the
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00 to 0:20 | Language screen | "Forms are a wall for many people: small print, formal English, typing. About one in five Indians over seven cannot read, and 149 million people are over sixty. Filee lets anyone fill a form by speaking." |
+| 0:00 to 0:20 | Landing page, then click **Get started** to open the language screen | "Forms are a wall for many people: small print, formal English, typing. About one in five Indians over seven cannot read, and 149 million people are over sixty. Filee lets anyone fill a form by speaking." |
 | 0:20 to 0:35 | Click **English**, then the voice screen, click **Wispr Flow** | "First I choose a language, then how I want to speak: Wispr Flow, or the browser microphone." |
 | 0:35 to 0:50 | Home, **Fetch a form**, say or type "pension". The real Manipur form opens | "I say 'pension', and it opens a real blank form from the Government of Manipur." |
 | 0:50 to 1:20 | Answer name, gender ("male"), father's name, with Wispr Flow. Show the question read aloud | "One question at a time, read aloud. The real form is on the left, and watch: each answer is written onto it the moment I give it. I dictate with Wispr Flow." |

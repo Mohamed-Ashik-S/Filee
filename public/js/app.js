@@ -13,7 +13,7 @@ import { playGuide, stopGuide } from './guide.js';
 import { drawFilled, fieldBounds, downloadCanvas, copyText } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['lang', 'voice', 'home', 'fetch', 'upload', 'bring', 'fill', 'review', 'result'];
+const SCREENS = ['landing', 'lang', 'voice', 'home', 'fetch', 'upload', 'bring', 'fill', 'review', 'result'];
 
 const state = {
   form: null,        // { id, title, fields[], image, sample }
@@ -259,7 +259,9 @@ function listenInto(input, micBtn, onDone, msgId) {
   if (!l.start()) stopListening();
 }
 
-// ---------- SETUP: LANGUAGE, THEN VOICE INPUT ----------
+// ---------- LANDING PAGE, THEN SETUP: LANGUAGE, THEN VOICE INPUT ----------
+function showLanding() { show('landing'); }
+
 function showLang() { show('lang'); }
 
 function refreshVoiceTexts() {
@@ -936,7 +938,11 @@ function init() {
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#coach, #guide-btn')) haltGuide(); }, true);
   document.addEventListener('keydown', (e) => { if (e.key !== 'Tab' && e.key !== 'Shift') haltGuide(); }, true);
 
-  $('brand').addEventListener('click', () => (state.voiceMethod ? showHome() : showLang()));
+  $('brand').addEventListener('click', () => (state.voiceMethod ? showHome() : showLanding()));
+  $('landing-start').addEventListener('click', showLang); // opens the language screen, the first real step
+  $('landing-start2').addEventListener('click', showLang);
+  $('landing-how-btn').addEventListener('click', () => $('landing-how').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  $('lang-back').addEventListener('click', showLanding);
 
   // Step 1: language. Step 2: voice input. Then home.
   const chooseLang = (l) => { applyLanguage(l); showVoiceChoice(showHome); };
@@ -1002,7 +1008,7 @@ function init() {
   window.addEventListener('resize', () => { if (!$('screen-fill').hidden) updateLens(); });
 
   applyLanguage('en');
-  showLang();
+  showLanding();
 }
 
 init();

@@ -13,6 +13,33 @@
   <!-- Icon sprite (stroke icons, 24x24) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
+      <symbol id="art-form" viewBox="0 0 420 380">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
+              <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+              <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#312e81" flood-opacity=".22"/></filter>
+            </defs>
+            <circle cx="210" cy="190" r="168" fill="#e0e7ff"/>
+            <circle cx="210" cy="190" r="118" fill="#eef2ff"/>
+            <g filter="url(#sh)">
+              <rect x="92" y="46" width="236" height="294" rx="18" fill="#fff"/>
+              <rect x="92" y="46" width="236" height="52" rx="18" fill="url(#g1)"/>
+              <rect x="92" y="80" width="236" height="18" fill="url(#g1)"/>
+              <rect x="112" y="62" width="96" height="10" rx="5" fill="#fff" opacity=".9"/>
+              <g fill="#e5e7f2"><rect x="112" y="118" width="70" height="8" rx="4"/><rect x="112" y="162" width="70" height="8" rx="4"/><rect x="112" y="206" width="70" height="8" rx="4"/><rect x="112" y="250" width="70" height="8" rx="4"/></g>
+              <g fill="#fff" stroke="#c7cbe0" stroke-width="1.6"><rect x="112" y="132" width="196" height="22" rx="6"/><rect x="112" y="176" width="196" height="22" rx="6"/><rect x="112" y="220" width="196" height="22" rx="6"/><rect x="112" y="264" width="196" height="22" rx="6"/></g>
+              <text x="122" y="148" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">RAMESH KUMAR SINGH</text>
+              <text x="122" y="192" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">15 / 03 / 1950</text>
+              <text x="122" y="236" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">1 2 3 4  5 6 7 8  9 0 1 2</text>
+              <circle cx="291" cy="299" r="15" fill="#10b981"/><path d="M283 299l6 6 11-12" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="112" y="296" width="96" height="8" rx="4" fill="#e5e7f2"/>
+            </g>
+            <g filter="url(#sh)">
+              <circle cx="334" cy="108" r="44" fill="url(#g2)"/>
+              <g stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"><rect x="324" y="86" width="20" height="32" rx="10" fill="#fff" stroke="none"/><path d="M316 112a18 18 0 0 0 36 0M334 130v8"/></g>
+            </g>
+            <g stroke="#f97316" stroke-width="5" stroke-linecap="round" opacity=".55" fill="none"><path d="M386 92c10 10 10 30 0 40"/><path d="M400 80c18 18 18 52 0 70" opacity=".6"/></g>
+          </symbol>
       <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
       <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
       <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
@@ -54,13 +81,71 @@
 
   <main id="main" tabindex="-1">
 
+    <!-- LANDING PAGE (first thing people see) -->
+    <section id="screen-landing" class="screen landing" aria-labelledby="ld-title">
+      <div class="hero">
+        <div class="hero-text">
+          <span class="pill" data-i18n="ld_badge">Free · Hindi and English · No sign-up</span>
+          <h1 id="ld-title" data-i18n="ld_h1">Fill any form by speaking.</h1>
+          <p class="lead" data-i18n="ld_lead">Filee asks one question at a time, in your language, listens to your answers and writes them on the real form. Nothing to read. Nothing to type.</p>
+          <div class="ld-actions">
+            <button type="button" class="primary big" id="landing-start"><span data-i18n="ld_start">Get started</span><svg class="ic"><use href="#i-right"/></svg></button>
+            <button type="button" class="secondary big" id="landing-how-btn" data-i18n="ld_how">See how it works</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 420 380" role="img"><use href="#art-form"/></svg></div>
+      </div>
+
+      <div class="ld-band">
+        <h2 data-i18n="ld_prob_title">Forms are a wall for millions of people</h2>
+        <p class="ld-text" data-i18n="ld_prob_text">Small print, formal English, boxes in the wrong place.</p>
+        <div class="ld-stats">
+          <div class="ld-stat"><div class="ld-big">19.1%</div><p data-i18n="ld_stat1">of people aged 7 and above in India cannot read and write.</p></div>
+          <div class="ld-stat"><div class="ld-big">149 million</div><p data-i18n="ld_stat2">people in India were aged 60 or older in 2022.</p></div>
+        </div>
+      </div>
+
+      <h2 class="ld-title" id="landing-how" data-i18n="ld_steps_title">How Filee works</h2>
+      <div class="ld-steps">
+        <div class="ld-step"><span class="how-n">1</span><h3 data-i18n="ld_s1t">Pick your language</h3><p data-i18n="ld_s1d"></p></div>
+        <div class="ld-step"><span class="how-n">2</span><h3 data-i18n="ld_s2t">Choose your form</h3><p data-i18n="ld_s2d"></p></div>
+        <div class="ld-step"><span class="how-n">3</span><h3 data-i18n="ld_s3t">Answer by speaking</h3><p data-i18n="ld_s3d"></p></div>
+        <div class="ld-step"><span class="how-n">4</span><h3 data-i18n="ld_s4t">Get your filled form</h3><p data-i18n="ld_s4d"></p></div>
+      </div>
+
+      <h2 class="ld-title" data-i18n="ld_feat_title">Made for people who do not have it all in their head</h2>
+      <div class="ld-feats">
+        <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-mic"/></svg></span><h3 data-i18n="ld_f1t"></h3><p data-i18n="ld_f1d"></p></div>
+        <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-volume"/></svg></span><h3 data-i18n="ld_f2t"></h3><p data-i18n="ld_f2d"></p></div>
+        <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-file"/></svg></span><h3 data-i18n="ld_f3t"></h3><p data-i18n="ld_f3d"></p></div>
+        <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-check"/></svg></span><h3 data-i18n="ld_f4t"></h3><p data-i18n="ld_f4d"></p></div>
+        <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-help"/></svg></span><h3 data-i18n="ld_f5t"></h3><p data-i18n="ld_f5d"></p></div>
+        <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-shield"/></svg></span><h3 data-i18n="ld_f6t"></h3><p data-i18n="ld_f6d"></p></div>
+      </div>
+
+      <h2 class="ld-title" data-i18n="ld_who_title">Who it is for</h2>
+      <div class="ld-who">
+        <div class="ld-w"><h3 data-i18n="ld_w1t"></h3><p data-i18n="ld_w1d"></p></div>
+        <div class="ld-w"><h3 data-i18n="ld_w2t"></h3><p data-i18n="ld_w2d"></p></div>
+        <div class="ld-w"><h3 data-i18n="ld_w3t"></h3><p data-i18n="ld_w3d"></p></div>
+      </div>
+
+      <div class="ld-cta">
+        <h2 data-i18n="ld_cta_title">Ready? It takes about a minute.</h2>
+        <p data-i18n="ld_cta_text">Filee only helps you fill in. You copy the answers onto the original paper form.</p>
+        <button type="button" class="cta-light" id="landing-start2"><span data-i18n="ld_start">Get started</span><svg class="ic"><use href="#i-right"/></svg></button>
+      </div>
+      <p class="note ld-src" data-i18n="ld_src"></p>
+    </section>
+
     <!-- LANGUAGE CHOICE (first step) -->
-    <section id="screen-lang" class="screen narrow" aria-labelledby="lang-title">
+    <section id="screen-lang" class="screen narrow" hidden aria-labelledby="lang-title">
       <ol class="stepper" aria-label="Setup">
         <li class="current"><b>1</b><span data-i18n="stepLanguage">Language</span></li>
         <li><b>2</b><span data-i18n="stepVoice">Voice input</span></li>
         <li><b>3</b><span data-i18n="stepForm">Your form</span></li>
       </ol>
+      <button type="button" class="link-btn" id="lang-back"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="back">Back</span></button>
       <h1 id="lang-title" class="h-center">Choose your language <span class="alt">अपनी भाषा चुनें</span></h1>
       <p class="lead h-center" data-i18n="chooseLangLead">You can change this at any time.</p>
       <div class="choices">
@@ -134,33 +219,7 @@
           </p>
         </div>
         <div class="hero-art" aria-hidden="true">
-          <svg viewBox="0 0 420 380" role="img">
-            <defs>
-              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
-              <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient>
-              <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#312e81" flood-opacity=".22"/></filter>
-            </defs>
-            <circle cx="210" cy="190" r="168" fill="#e0e7ff"/>
-            <circle cx="210" cy="190" r="118" fill="#eef2ff"/>
-            <g filter="url(#sh)">
-              <rect x="92" y="46" width="236" height="294" rx="18" fill="#fff"/>
-              <rect x="92" y="46" width="236" height="52" rx="18" fill="url(#g1)"/>
-              <rect x="92" y="80" width="236" height="18" fill="url(#g1)"/>
-              <rect x="112" y="62" width="96" height="10" rx="5" fill="#fff" opacity=".9"/>
-              <g fill="#e5e7f2"><rect x="112" y="118" width="70" height="8" rx="4"/><rect x="112" y="162" width="70" height="8" rx="4"/><rect x="112" y="206" width="70" height="8" rx="4"/><rect x="112" y="250" width="70" height="8" rx="4"/></g>
-              <g fill="#fff" stroke="#c7cbe0" stroke-width="1.6"><rect x="112" y="132" width="196" height="22" rx="6"/><rect x="112" y="176" width="196" height="22" rx="6"/><rect x="112" y="220" width="196" height="22" rx="6"/><rect x="112" y="264" width="196" height="22" rx="6"/></g>
-              <text x="122" y="148" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">RAMESH KUMAR SINGH</text>
-              <text x="122" y="192" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">15 / 03 / 1950</text>
-              <text x="122" y="236" font-family="Segoe UI,Arial" font-size="13" font-weight="700" fill="#4338ca">1 2 3 4  5 6 7 8  9 0 1 2</text>
-              <circle cx="291" cy="299" r="15" fill="#10b981"/><path d="M283 299l6 6 11-12" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="112" y="296" width="96" height="8" rx="4" fill="#e5e7f2"/>
-            </g>
-            <g filter="url(#sh)">
-              <circle cx="334" cy="108" r="44" fill="url(#g2)"/>
-              <g stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"><rect x="324" y="86" width="20" height="32" rx="10" fill="#fff" stroke="none"/><path d="M316 112a18 18 0 0 0 36 0M334 130v8"/></g>
-            </g>
-            <g stroke="#f97316" stroke-width="5" stroke-linecap="round" opacity=".55" fill="none"><path d="M386 92c10 10 10 30 0 40"/><path d="M400 80c18 18 18 52 0 70" opacity=".6"/></g>
-          </svg>
+          <svg viewBox="0 0 420 380" role="img"><use href="#art-form"/></svg>
         </div>
       </div>
 
