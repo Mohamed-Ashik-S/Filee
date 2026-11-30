@@ -246,7 +246,8 @@ export function amountInWords(value, opts = {}) {
   if (thousand) parts.push(`${below100(thousand)} Thousand`);
   if (rest) parts.push(below1000(rest));
   const words = parts.join(' ');
-  return (opts.bare ? words : `${words} Rupees Only`).toUpperCase(); // bare: the form already prints "Rupees" and "Only"
+  // bare: the form already prints "Rupees" before the blank and "Only" after it. rupees: still add "Rupees" after the amount.
+  return (opts.bare ? (opts.rupees ? `${words} Rupees` : words) : `${words} Rupees Only`).toUpperCase();
 }
 
 export function todayDdMmYyyy(now = new Date()) {

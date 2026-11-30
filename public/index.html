@@ -81,61 +81,69 @@
 
   <main id="main" tabindex="-1">
 
-    <!-- LANDING PAGE (first thing people see) -->
+    <!-- LANDING PAGE (first thing people see). Sections run edge to edge; the content inside stays centred. -->
     <section id="screen-landing" class="screen landing" aria-labelledby="ld-title">
-      <div class="hero">
-        <div class="hero-text">
-          <span class="pill" data-i18n="ld_badge">Free · Hindi and English · No sign-up</span>
-          <h1 id="ld-title" data-i18n="ld_h1">Fill any form by speaking.</h1>
-          <p class="lead" data-i18n="ld_lead">Filee asks one question at a time, in your language, listens to your answers and writes them on the real form. Nothing to read. Nothing to type.</p>
-          <div class="ld-actions">
-            <button type="button" class="primary big" id="landing-start"><span data-i18n="ld_start">Get started</span><svg class="ic"><use href="#i-right"/></svg></button>
-            <button type="button" class="secondary big" id="landing-how-btn" data-i18n="ld_how">See how it works</button>
+      <div class="ld-sec ld-hero-sec"><div class="ld-inner">
+        <div class="hero">
+          <div class="hero-text">
+            <span class="pill" data-i18n="ld_badge">Free · Hindi and English · No sign-up</span>
+            <h1 id="ld-title" data-i18n="ld_h1">Fill any form by speaking.</h1>
+            <p class="lead" data-i18n="ld_lead">Filee asks one question at a time, in your language, listens to your answers and writes them on the real form. Nothing to read. Nothing to type.</p>
+            <div class="ld-actions">
+              <button type="button" class="primary big" id="landing-start"><span data-i18n="ld_start">Get started</span><svg class="ic"><use href="#i-right"/></svg></button>
+              <button type="button" class="secondary big" id="landing-how-btn" data-i18n="ld_how">See how it works</button>
+            </div>
           </div>
+          <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 420 380" role="img"><use href="#art-form"/></svg></div>
         </div>
-        <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 420 380" role="img"><use href="#art-form"/></svg></div>
-      </div>
+      </div></div>
 
-      <div class="ld-band">
+      <div class="ld-sec ld-dark"><div class="ld-inner">
         <h2 data-i18n="ld_prob_title">Forms are a wall for millions of people</h2>
         <p class="ld-text" data-i18n="ld_prob_text">Small print, formal English, boxes in the wrong place.</p>
         <div class="ld-stats">
           <div class="ld-stat"><div class="ld-big">19.1%</div><p data-i18n="ld_stat1">of people aged 7 and above in India cannot read and write.</p></div>
           <div class="ld-stat"><div class="ld-big">149 million</div><p data-i18n="ld_stat2">people in India were aged 60 or older in 2022.</p></div>
         </div>
-      </div>
+      </div></div>
 
-      <h2 class="ld-title" id="landing-how" data-i18n="ld_steps_title">How Filee works</h2>
-      <div class="ld-steps">
-        <div class="ld-step"><span class="how-n">1</span><h3 data-i18n="ld_s1t">Pick your language</h3><p data-i18n="ld_s1d"></p></div>
-        <div class="ld-step"><span class="how-n">2</span><h3 data-i18n="ld_s2t">Choose your form</h3><p data-i18n="ld_s2d"></p></div>
-        <div class="ld-step"><span class="how-n">3</span><h3 data-i18n="ld_s3t">Answer by speaking</h3><p data-i18n="ld_s3d"></p></div>
-        <div class="ld-step"><span class="how-n">4</span><h3 data-i18n="ld_s4t">Get your filled form</h3><p data-i18n="ld_s4d"></p></div>
-      </div>
+      <div class="ld-sec ld-light" id="landing-how"><div class="ld-inner">
+        <h2 class="ld-title" data-i18n="ld_steps_title">How Filee works</h2>
+        <div class="ld-steps">
+          <div class="ld-step"><span class="how-n">1</span><h3 data-i18n="ld_s1t">Pick your language</h3><p data-i18n="ld_s1d"></p></div>
+          <div class="ld-step"><span class="how-n">2</span><h3 data-i18n="ld_s2t">Choose your form</h3><p data-i18n="ld_s2d"></p></div>
+          <div class="ld-step"><span class="how-n">3</span><h3 data-i18n="ld_s3t">Answer by speaking</h3><p data-i18n="ld_s3d"></p></div>
+          <div class="ld-step"><span class="how-n">4</span><h3 data-i18n="ld_s4t">Get your filled form</h3><p data-i18n="ld_s4d"></p></div>
+        </div>
+      </div></div>
 
-      <h2 class="ld-title" data-i18n="ld_feat_title">Made for people who do not have it all in their head</h2>
-      <div class="ld-feats">
-        <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-mic"/></svg></span><h3 data-i18n="ld_f1t"></h3><p data-i18n="ld_f1d"></p></div>
-        <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-volume"/></svg></span><h3 data-i18n="ld_f2t"></h3><p data-i18n="ld_f2d"></p></div>
-        <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-file"/></svg></span><h3 data-i18n="ld_f3t"></h3><p data-i18n="ld_f3d"></p></div>
-        <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-check"/></svg></span><h3 data-i18n="ld_f4t"></h3><p data-i18n="ld_f4d"></p></div>
-        <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-help"/></svg></span><h3 data-i18n="ld_f5t"></h3><p data-i18n="ld_f5d"></p></div>
-        <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-shield"/></svg></span><h3 data-i18n="ld_f6t"></h3><p data-i18n="ld_f6d"></p></div>
-      </div>
+      <div class="ld-sec"><div class="ld-inner">
+        <h2 class="ld-title" data-i18n="ld_feat_title">Made for people who do not have it all in their head</h2>
+        <div class="ld-feats">
+          <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-mic"/></svg></span><h3 data-i18n="ld_f1t"></h3><p data-i18n="ld_f1d"></p></div>
+          <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-volume"/></svg></span><h3 data-i18n="ld_f2t"></h3><p data-i18n="ld_f2d"></p></div>
+          <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-file"/></svg></span><h3 data-i18n="ld_f3t"></h3><p data-i18n="ld_f3d"></p></div>
+          <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-check"/></svg></span><h3 data-i18n="ld_f4t"></h3><p data-i18n="ld_f4d"></p></div>
+          <div class="ld-feat"><span class="tile tile-indigo"><svg class="ic"><use href="#i-help"/></svg></span><h3 data-i18n="ld_f5t"></h3><p data-i18n="ld_f5d"></p></div>
+          <div class="ld-feat"><span class="tile tile-amber"><svg class="ic"><use href="#i-shield"/></svg></span><h3 data-i18n="ld_f6t"></h3><p data-i18n="ld_f6d"></p></div>
+        </div>
+      </div></div>
 
-      <h2 class="ld-title" data-i18n="ld_who_title">Who it is for</h2>
-      <div class="ld-who">
-        <div class="ld-w"><h3 data-i18n="ld_w1t"></h3><p data-i18n="ld_w1d"></p></div>
-        <div class="ld-w"><h3 data-i18n="ld_w2t"></h3><p data-i18n="ld_w2d"></p></div>
-        <div class="ld-w"><h3 data-i18n="ld_w3t"></h3><p data-i18n="ld_w3d"></p></div>
-      </div>
+      <div class="ld-sec ld-light"><div class="ld-inner">
+        <h2 class="ld-title" data-i18n="ld_who_title">Who it is for</h2>
+        <div class="ld-who">
+          <div class="ld-w"><h3 data-i18n="ld_w1t"></h3><p data-i18n="ld_w1d"></p></div>
+          <div class="ld-w"><h3 data-i18n="ld_w2t"></h3><p data-i18n="ld_w2d"></p></div>
+          <div class="ld-w"><h3 data-i18n="ld_w3t"></h3><p data-i18n="ld_w3d"></p></div>
+        </div>
+      </div></div>
 
-      <div class="ld-cta">
+      <div class="ld-sec ld-blue"><div class="ld-inner">
         <h2 data-i18n="ld_cta_title">Ready? It takes about a minute.</h2>
-        <p data-i18n="ld_cta_text">Filee only helps you fill in. You copy the answers onto the original paper form.</p>
+        <p class="ld-cta-text" data-i18n="ld_cta_text">Filee only helps you fill in. You copy the answers onto the original paper form.</p>
         <button type="button" class="cta-light" id="landing-start2"><span data-i18n="ld_start">Get started</span><svg class="ic"><use href="#i-right"/></svg></button>
-      </div>
-      <p class="note ld-src" data-i18n="ld_src"></p>
+      </div></div>
+      <div class="ld-inner"><p class="note ld-src" data-i18n="ld_src"></p></div>
     </section>
 
     <!-- LANGUAGE CHOICE (first step) -->
@@ -357,7 +365,13 @@
     </section>
 
     <!-- REVIEW -->
-    <section id="screen-review" class="screen narrow" hidden aria-labelledby="review-title">
+    <section id="screen-review" class="screen" hidden aria-labelledby="review-title">
+      <div class="fill-layout review-layout">
+        <aside class="live-form" aria-label="Your form">
+          <div class="paper"><div class="canvas-box"><canvas id="review-canvas" role="img" aria-label="Your form with your answers"></canvas><div class="hot" id="review-hot" hidden></div></div></div>
+          <p class="live-caption"><span class="live-dot" aria-hidden="true"></span><span data-i18n="reviewCaption">Touch or point at an answer to see where it goes on the form. You can touch the form too.</span></p>
+        </aside>
+        <div class="fill-main">
       <h1 id="review-title" data-i18n="reviewHeading">Check your answers</h1>
       <p class="lead" data-i18n="reviewLead">Say “change address” or tap Change to fix an answer. Say “yes” when all are correct.</p>
       <ol id="review-list" class="review-list"></ol>
@@ -372,6 +386,8 @@
       <div class="row">
         <button type="button" class="secondary" id="review-read"><svg class="ic"><use href="#i-volume"/></svg><span data-i18n="readAll">Read all answers aloud</span></button>
         <button type="button" class="primary big" id="review-confirm"><svg class="ic"><use href="#i-check"/></svg><span data-i18n="allCorrect">All correct. Show my form</span></button>
+      </div>
+        </div>
       </div>
     </section>
 
@@ -394,11 +410,18 @@
         <ul id="still-list"></ul>
       </div>
       <div class="result-grid">
-        <div class="paper"><canvas id="result-canvas" aria-label="Filled form image"></canvas></div>
+        <div class="paper"><div class="canvas-box"><canvas id="result-canvas" aria-label="Filled form image"></canvas><div class="hot" id="result-hot" hidden></div></div></div>
+        <div class="result-side">
+        <div class="still card hand" id="hand-card" hidden>
+          <h3><svg class="ic"><use href="#i-edit"/></svg><span data-i18n="handTitle">Do these by hand on the paper form</span></h3>
+          <p class="still-lead" data-i18n="handLead">Touch a step to see where it is on the form.</p>
+          <ol id="hand-list" class="hand-list"></ol>
+        </div>
         <aside class="card answers-card">
           <h3 data-i18n="answerList">Your answers</h3>
           <ol id="result-list" class="answer-list"></ol>
         </aside>
+        </div>
       </div>
       <div class="row no-print result-foot">
         <button type="button" class="secondary" id="btn-edit-more"><svg class="ic"><use href="#i-edit"/></svg><span data-i18n="editMore">Change an answer</span></button>

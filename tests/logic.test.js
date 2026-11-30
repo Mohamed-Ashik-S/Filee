@@ -52,9 +52,58 @@ const test = (name, fn) => { fn(); passed++; console.log('ok  -', name); };
     assert.strictEqual(F.amountInWords('10000000'), 'ONE CRORE RUPEES ONLY');
     assert.strictEqual(F.amountInWords('1999'), 'ONE THOUSAND NINE HUNDRED NINETY NINE RUPEES ONLY');
     assert.strictEqual(F.amountInWords('50000', { bare: true }), 'FIFTY THOUSAND');
+    assert.strictEqual(F.amountInWords('50000', { bare: true, rupees: true }), 'FIFTY THOUSAND RUPEES');
+    assert.strictEqual(F.amountInWords('7650', { bare: true, rupees: true }), 'SEVEN THOUSAND SIX HUNDRED FIFTY RUPEES');
     assert.strictEqual(F.amountInWords('0'), null);
     assert.strictEqual(F.amountInWords('abc'), null);
     assert.strictEqual(F.todayDdMmYyyy(new Date(2026, 10, 5)), '05/11/2026');
+  });
+
+  test('answers are spoken naturally', async () => {
+    const S = await import('../public/js/say.js');
+    const f = (id, type, extra = {}) => ({ id, type, label: { en: id, hi: id }, ...extra });
+    // amounts sound like amounts; identifiers stay digit by digit
+    assert.strictEqual(S.spokenValue(f('income', 'number'), '50000', 'en'), 'fifty thousand rupees');
+    assert.strictEqual(S.spokenValue(f('amount', 'number'), '125000', 'en'), 'one lakh twenty five thousand rupees');
+    assert.strictEqual(S.spokenValue(f('deposit', 'number'), '5000', 'en'), 'five thousand rupees');
+    assert.strictEqual(S.spokenValue(f('x', 'number', { label: { en: 'Annual income (Rs.)' } }), '200000', 'en'), 'two lakh rupees');
+    assert.strictEqual(S.spokenValue(f('bank_account', 'number'), '1234', 'en'), '1, 2, 3, 4');
+    assert.strictEqual(S.spokenValue(f('mobile', 'phone'), '9876543210', 'en'), '9, 8, 7, 6, 5, 4, 3, 2, 1, 0');
+    assert.strictEqual(S.spokenValue(f('age', 'number'), '76', 'en'), '76');
+    assert.strictEqual(S.spokenValue(f('dob', 'date'), '15/03/1950', 'en'), '15 March 1950');
+    assert.strictEqual(S.spokenValue(f('dob', 'date'), '05/12/1962', 'hi'), '5 दिसंबर 1962');
+    assert.strictEqual(S.spokenValue(f('email', 'email'), 'ramesh@gmail.com', 'en'), 'ramesh at gmail dot com');
+    assert.strictEqual(S.spokenValue(f('income', 'number'), '50000', 'hi'), '50,000 रुपये');
+    // full sentences for the review
+    assert.strictEqual(S.sentenceFor(f('full_name', 'name'), 'RAMESH KUMAR SINGH', 'en'), 'Your name is ramesh kumar singh.');
+    assert.strictEqual(S.sentenceFor(f('income', 'number'), '50000', 'en'), 'Your yearly income is fifty thousand rupees.');
+    assert.strictEqual(S.sentenceFor(f('amount', 'number'), '5000', 'en'), 'You want to take out five thousand rupees.');
+    assert.strictEqual(S.sentenceFor(f('dob', 'date'), '15/03/1950', 'en'), 'You were born on 15 March 1950.');
+    assert.strictEqual(S.sentenceFor(f('full_name', 'name'), 'रमेश कुमार', 'hi'), 'आपका नाम रमेश कुमार है।');
+    assert.strictEqual(S.sentenceFor(f('unknown_field', 'text', { label: { en: 'Pet name' } }), 'REX', 'en'), 'Pet name: rex.');
+    // every field of every built-in form has a sentence, so the review never falls back to "label: value"
+    for (const id of ['manipur-old-age-pension', 'au-withdrawal-slip', 'bank-account', 'old-age-pension']) {
+      const form = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'forms', id + '.json'), 'utf8'));
+      for (const fld of form.fields) {
+        if (fld.derive && fld.derive.as !== 'age') continue;
+        assert.ok(S.sentenceFor(fld, fld.type === 'choice' ? fld.options[0].en : fld.type === 'date' ? '15/03/1950' : '123456', 'en').match(/^(Your|You|The|It) /), `${id}.${fld.id} falls back to a plain label`);
+      }
+    }
+  });
+
+  test('by-hand steps for the withdrawal slip', async () => {
+    const S = await import('../public/js/say.js');
+    const au = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'forms', 'au-withdrawal-slip.json'), 'utf8'));
+    assert.deepStrictEqual(au.handSteps.map((x) => x.id), ['sign'], 'only the signature is left to do by hand');
+    for (const st of au.handSteps) {
+      assert.ok(st.label.en && st.label.hi && st.text.en && st.text.hi, `step ${st.id} needs both languages`);
+      assert.ok(st.box.x >= 0 && st.box.y >= 0 && st.box.x + st.box.w <= 1 && st.box.y + st.box.h <= 1, `step ${st.id} box is out of range`);
+    }
+    assert.strictEqual(S.handStepText(au.handSteps[0], 'en'), 'Sign here, as the account holder.');
+    // every field box and the signature box lie inside the cropped slip
+    for (const f of au.fields) assert.ok(f.box.x + f.box.w <= 1.0001, `${f.id} runs past the cropped edge`);
+    // the notes table is gone from the picture: the slip is much less wide than the original 822 pt page
+    assert.ok(Math.abs(au.fields.find((f) => f.id === 'full_name').box.x - 364 / 620.3) < 0.001, 'boxes are measured against the cropped width');
   });
 
   test('phone checks', () => {

@@ -5,6 +5,7 @@ import {
   CONFIRM_TYPES, displayValue, localValue, speakableDigits, ageFromDob, amountInWords, todayDdMmYyyy,
 } from './format.js';
 import { loadLibrary, matchForm } from './forms.js';
+import { sentenceFor, spokenValue, handStepText } from './say.js';
 import {
   speak, speakAll, cancelSpeech, createListener, canListen, canSpeak, hasVoiceFor,
 } from './voice.js';
@@ -50,6 +51,7 @@ function show(name) {
   cancelSpeech();
   state.askToken++;
   SCREENS.forEach((s) => { $(`screen-${s}`).hidden = s !== name; });
+  $('main').classList.toggle('full-bleed', name === 'landing'); // landing sections run edge to edge; app screens keep their width
   window.scrollTo(0, 0);
   state.screen = name;
   state.guidePromise = scheduleGuide(name);
@@ -108,16 +110,31 @@ function guideScript(name) {
       ];
     case 'review':
       return [
+        { sel: '#screen-review .live-form', text: t('g_review0') },
         { sel: '#review-list', text: t('g_review1') },
         { sel: '#review-list button', text: t('g_review2') },
         { sel: '#review-confirm', text: t('g_review3') },
       ];
-    case 'result':
-      return [
-        { sel: '.paper', text: t('g_result1') },
-        { sel: ['#btn-download', '#btn-print'], text: t('g_result2') },
-        { sel: '#btn-finish', text: t('g_result3') },
-      ];
+    case 'result': {
+      const lang = getLang();
+      const hand = (state.form && state.form.handSteps) || [];
+      const clear = () => hotClear('result');
+      const steps = [{ sel: '#screen-result .paper', text: t('g_result1'), onShow: clear }];
+      if (hand.length) { // each by-hand step is read aloud while its place on the form lights up
+        // keep the FORM at the top of the screen, and bright while everything else is dimmed
+        const onForm = { scrollTo: '#screen-result .paper', scrollBlock: 'start', lift: '#screen-result .paper' };
+        steps.push({ sel: '#hand-card', text: t('g_resultHand'), onShow: clear, ...onForm });
+        hand.forEach((st, i) => steps.push({
+          sel: `#hand-list li:nth-child(${i + 1})`,
+          text: handStepText(st, lang, state.answers),
+          onShow: () => hotFocusKey('result', `hand:${st.id}`),
+          ...onForm,
+        }));
+      }
+      steps.push({ sel: ['#btn-download', '#btn-print'], text: t('g_result2'), onShow: clear });
+      steps.push({ sel: '#btn-finish', text: t('g_result3'), onShow: clear });
+      return steps;
+    }
     default:
       return [];
   }
@@ -457,6 +474,8 @@ function startForm(form, image) {
   state.skippedOnce = new Set();
   state.later = new Set();
   state.queue = form.fields.map((_, i) => i);
+  // Fields that are always today's date (the Date box on a withdrawal slip) are filled in straight away
+  form.fields.forEach((fld) => { if (fld.derive && fld.derive.as === 'today') state.answers[fld.id] = todayDdMmYyyy(); });
   state.editing = false;
   state.confirm = null;
   $('fill-form-name').textContent = pick(form.title);
@@ -474,7 +493,7 @@ function derivedValue(fld) {
   if (kind === 'today') return todayDdMmYyyy();
   const src = state.answers[d.from];
   if (!src) return '';
-  if (kind === 'words') return amountInWords(src, { bare: !!d.bare }) || '';
+  if (kind === 'words') return amountInWords(src, { bare: !!d.bare, rupees: !!d.rupees }) || '';
   const age = ageFromDob(src);
   return age === null ? '' : String(age);
 }
@@ -643,7 +662,7 @@ function startConfirm(value) {
   setMsg('fill-msg', '');
   const token = ++state.askToken;
   (async () => {
-    if (voiceOn()) await speak(t('confirmSpeak', { digits: speakableDigits(value) }), getLang());
+    if (voiceOn()) await speak(t('confirmSpeak', { digits: spokenValue(f, value, getLang()) }), getLang());
     if (token !== state.askToken) return;
     if ($('opt-auto').checked && canListen() && state.confirm) {
       listenInto($('answer'), $('btn-mic'), submitAnswer, 'fill-msg');
@@ -740,6 +759,74 @@ async function startListenAfter(msg) {
   if ($('opt-auto').checked && canListen()) listenInto($('answer'), $('btn-mic'), submitAnswer, 'fill-msg');
 }
 
+// ---------- FORM <-> ANSWER HIGHLIGHTING ----------
+// An overlay box sits on top of the form picture (so downloads and prints never get a highlight baked in).
+// Hover, focus or tap an answer and its place on the form lights up; touch a field on the form and its answer lights up.
+const hotState = { review: { items: [], pinned: null }, result: { items: [], pinned: null } };
+
+function hotShow(name, item) {
+  const hot = $(`${name}-hot`);
+  const st = hotState[name];
+  st.items.forEach((it) => it.el.classList.toggle('hl', it === item));
+  if (!item) { hot.hidden = true; return; }
+  const b = item.b;
+  const pad = 0.004;
+  hot.style.left = `${(b.x - pad) * 100}%`;
+  hot.style.top = `${(b.y - pad * 1.5) * 100}%`;
+  hot.style.width = `${(b.w + pad * 2) * 100}%`;
+  hot.style.height = `${(b.h + pad * 3) * 100}%`;
+  hot.hidden = false;
+}
+
+function hotClear(name) { hotState[name].pinned = null; hotShow(name, null); }
+function hotFocusKey(name, key) { hotShow(name, hotState[name].items.find((it) => it.key === key) || null); }
+
+// items: [{ key, el (list row), b ({x,y,w,h} fractions of the form) }]
+function hotBind(name, items) {
+  const st = hotState[name];
+  st.items = items;
+  st.pinned = null;
+  $(`${name}-hot`).hidden = true;
+  items.forEach((it) => {
+    it.el.tabIndex = 0;
+    const back = () => hotShow(name, st.pinned);
+    it.el.addEventListener('mouseenter', () => hotShow(name, it));
+    it.el.addEventListener('mouseleave', back);
+    it.el.addEventListener('focus', () => hotShow(name, it));
+    it.el.addEventListener('blur', back);
+    it.el.addEventListener('click', () => { st.pinned = it; hotShow(name, it); });
+  });
+}
+
+function hotAt(name, ev) {
+  const r = $(`${name}-canvas`).getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width;
+  const y = (ev.clientY - r.top) / r.height;
+  let best = null;
+  let area = Infinity;
+  for (const it of hotState[name].items) {
+    const b = it.b;
+    const inside = x >= b.x - 0.004 && x <= b.x + b.w + 0.004 && y >= b.y - 0.006 && y <= b.y + b.h + 0.006;
+    if (inside && b.w * b.h < area) { best = it; area = b.w * b.h; }
+  }
+  return best;
+}
+
+function hotBindCanvas(name) {
+  const canvas = $(`${name}-canvas`);
+  const box = canvas.parentElement;
+  const st = hotState[name];
+  canvas.addEventListener('pointermove', (e) => { const it = hotAt(name, e); box.classList.toggle('pointing', !!it); hotShow(name, it || st.pinned); });
+  canvas.addEventListener('pointerleave', () => { box.classList.remove('pointing'); hotShow(name, st.pinned); });
+  canvas.addEventListener('click', (e) => {
+    const it = hotAt(name, e);
+    if (!it) return;
+    st.pinned = it;
+    hotShow(name, it);
+    it.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+}
+
 // ---------- REVIEW ----------
 function showReview() {
   show('review');
@@ -748,9 +835,11 @@ function showReview() {
   const ol = $('review-list');
   ol.innerHTML = '';
   const lang = getLang();
+  const items = [];
   state.form.fields.forEach((f, i) => {
     const li = document.createElement('li');
     const v = state.answers[f.id];
+    if (f.box) items.push({ key: f.id, el: li, b: fieldBounds(f) });
     li.innerHTML = '<span class="r-label"></span><span class="r-value"></span>';
     li.querySelector('.r-label').textContent = `${i + 1}. ${pick(f.label)}`;
     const val = li.querySelector('.r-value');
@@ -764,6 +853,13 @@ function showReview() {
     li.appendChild(b);
     ol.appendChild(li);
   });
+  hotBind('review', items);
+  drawFilled($('review-canvas'), state.form, state.form.image, state.answers, { maxWidth: 1400 })
+    .then(() => {
+      markWide($('review-canvas'), document.querySelector('#screen-review .fill-layout'));
+      $('review-canvas').closest('.paper').style.setProperty('--ar', $('review-canvas').width / $('review-canvas').height);
+    })
+    .catch((e) => console.error(e));
   if (voiceOn()) speak(t('reviewIntro'), lang);
 }
 
@@ -777,11 +873,11 @@ async function readAllAnswers() {
   const lang = getLang();
   const token = ++state.askToken;
   const lines = [];
-  state.form.fields.forEach((f, i) => {
+  state.form.fields.forEach((f) => {
     const v = state.answers[f.id];
     if (!v) return;
-    const spoken = CONFIRM_TYPES.includes(f.type) ? speakableDigits(v) : localValue(f, v, lang);
-    lines.push(`${i + 1}. ${pick(f.label)}: ${spoken}`);
+    if (f.derive && f.derive.as !== 'age') return; // today's date and amount-in-words are filled in for the person; no need to read them out
+    lines.push(sentenceFor(f, v, lang)); // for example: "Your name is Ramesh Kumar Singh."
   });
   if (!lines.length) { setMsg('review-msg', t('reviewNeedAny'), 'warn'); return; }
   await speakAll(lines, lang, () => token === state.askToken && !$('screen-review').hidden);
@@ -808,9 +904,11 @@ async function showResult() {
   const list = $('result-list');
   list.innerHTML = '';
   const lang = getLang();
+  const items = [];
   state.form.fields.forEach((f) => {
     const li = document.createElement('li');
     const v = state.answers[f.id];
+    if (f.box) items.push({ key: f.id, el: li, b: fieldBounds(f) });
     li.innerHTML = '<strong></strong> <span></span>';
     li.querySelector('strong').textContent = `${pick(f.label)}:`;
     const span = li.querySelector('span');
@@ -818,6 +916,21 @@ async function showResult() {
     if (!v) span.classList.add('empty');
     list.appendChild(li);
   });
+  // Steps the person does by hand on the paper form (the notes count on a withdrawal slip), each tied to a place on the form
+  const hand = state.form.handSteps || [];
+  $('hand-card').hidden = !hand.length;
+  const handList = $('hand-list');
+  handList.innerHTML = '';
+  hand.forEach((st) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<b></b><span></span>';
+    li.querySelector('b').textContent = pick(st.label);
+    li.querySelector('span').textContent = handStepText(st, lang, state.answers);
+    handList.appendChild(li);
+    items.push({ key: `hand:${st.id}`, el: li, b: st.box });
+  });
+  hotBind('result', items);
+
   // Anything left blank is listed with where to find it, so nothing is forgotten
   const pending = state.form.fields.filter((f) => !state.answers[f.id]);
   $('still-card').hidden = !pending.length;
@@ -833,6 +946,7 @@ async function showResult() {
   try {
     await drawFilled($('result-canvas'), state.form, state.form.image, state.answers);
     markWide($('result-canvas'), document.querySelector('.result-grid'));
+    $('result-canvas').closest('.paper').style.setProperty('--ar', $('result-canvas').width / $('result-canvas').height);
   } catch (e) {
     console.error(e);
   }
@@ -921,6 +1035,9 @@ function bindEnter(input, handler) {
 function init() {
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => applyLanguage(b.dataset.lang)));
   document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => (state.voiceMethod ? showHome() : showLang())));
+  hotBindCanvas('review');
+  hotBindCanvas('result');
+
   // Voice guide controls. Any tap or key press by the person stops the guide, so it never talks over them.
   $('guide-btn').addEventListener('click', replayGuide);
   document.querySelectorAll('.say-btn').forEach((b) => b.addEventListener('click', () => { state.choiceTries = 0; listenChoice(b.dataset.say); }));

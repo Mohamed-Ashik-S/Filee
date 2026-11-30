@@ -204,6 +204,9 @@ export async function drawFilled(canvas, form, imageSrc, answers, opts = {}) {
       return;
     }
     if (cells && chars.length <= cells) drawCells(ctx, chars, px, py, pw, ph, cells);
+    // Longer than the printed boxes (an 18-digit account number in 16 boxes): keep one digit per slot, evenly spread
+    // across the whole row, instead of squashing it into ordinary text that ignores the dividers.
+    else if (cells && chars.length > cells) drawCells(ctx, chars, px, py, pw, ph, chars.length);
     else drawFitted(ctx, displayValue(field, value), px, py, pw, ph, scale);
   });
   ctx.globalAlpha = 1;

@@ -10,8 +10,10 @@ let token = 0; // bumping this cancels whatever guide is playing
 let lit = [];
 
 function clearGlow() {
-  lit.forEach((el) => el.classList.remove('guide-target'));
+  lit.forEach((el) => el.classList.remove('guide-target', 'guide-lift'));
   lit = [];
+  const header = document.querySelector('.top');
+  if (header) header.classList.remove('guide-lift');
   $('guide-dim').hidden = true;
 }
 
@@ -38,9 +40,18 @@ export async function playGuide(steps, lang) {
     if (step.sel && !els.length) continue;
     clearGlow();
     els.forEach((el) => el.classList.add('guide-target'));
-    lit = els;
+    // Things that must stay bright while everything else is dimmed (for example the form while its steps are explained)
+    const lifted = [].concat(step.lift || []).map((q) => document.querySelector(q)).filter((el) => el && el.offsetParent !== null);
+    lifted.forEach((el) => el.classList.add('guide-lift'));
+    lit = [...els, ...lifted];
+    // The header is dimmed with the rest of the page. If the thing being pointed at lives in it, lift the header instead.
+    const header = document.querySelector('.top');
+    if (header && els.some((el) => header.contains(el))) header.classList.add('guide-lift');
     $('guide-dim').hidden = !els.length;
-    if (els[0]) els[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // Usually bring the glowing element into view. A step can name something else to scroll to (the form, at the top).
+    const scrollEl = step.scrollTo ? document.querySelector(step.scrollTo) : els[0];
+    if (scrollEl) scrollEl.scrollIntoView({ block: step.scrollBlock || 'center', behavior: 'smooth' });
+    if (step.onShow) step.onShow(); // for example: light up a region of the form
     $('coach-text').textContent = step.text;
     $('coach').hidden = false;
 
