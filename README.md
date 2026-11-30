@@ -126,4 +126,4 @@ Same terms as above: shown only to demonstrate the app, we are not affiliated wi
 
 ## Licence
 
-MIT
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Team Token Titans. The third-party forms keep their original owners' rights (see the attribution above).
