@@ -109,7 +109,7 @@ Same terms as above: shown only to demonstrate the app, we are not affiliated wi
 
 ## Submission material
 
-- `docs/pitch-deck.pdf` (text-based, 9 slides). Source: `docs/pitch-deck.html`. To rebuild: open it in Chrome and print to PDF at 1280x720, no margins.
+- `docs/Filee_Pitch_Deck.pdf` (text-based, 9 slides): problem, solution, market, dependencies, rollout, go-to-market.
 - `docs/demo-video-script.md`: shot-by-shot script for the 3-minute YouTube demo.
 
 ## Voice guide notes
