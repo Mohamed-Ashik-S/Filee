@@ -3,8 +3,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Java 17 bytecode, built with whatever JDK runs Gradle (17 or newer, such as the one inside Android Studio).
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
 kotlin {
-    jvmToolchain(17)
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
 dependencies {

@@ -152,6 +152,7 @@ class FormatTest {
         assertEquals("call [number].", maskNumbers("call 98765-43210."))
         assertEquals("([number]).", maskNumbers("(98765 43210)."))
         assertEquals("[number] please", maskNumbers("double five three two please"))
+        assertEquals("नंबर [number] है", maskNumbers("नंबर नौ आठ दो पाँच है"))
         // short numbers and ordinary words stay: an age, a house number, "do" in Hinglish
         assertEquals("I am 76 years old", maskNumbers("I am 76 years old"))
         assertEquals("do din pehle", maskNumbers("do din pehle"))

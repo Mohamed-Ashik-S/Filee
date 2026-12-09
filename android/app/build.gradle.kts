@@ -31,7 +31,7 @@ android {
 }
 
 kotlin {
-    jvmToolchain(17)
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
 /** Copies the form skills and images from the web version (public/forms) into the app's assets/forms. */

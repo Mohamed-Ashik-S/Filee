@@ -213,6 +213,10 @@ fun panValid(pan: String): Boolean = Regex("^[A-Z]{3}[ABCFGHJLPT][A-Z]\\d{4}[A-Z
 
 private const val MASK = "[number]"
 
+/** Letters, digits and combining marks (the vowel signs in "दो", "पाँच") belong to a word; anything else is punctuation. */
+private fun Char.isWordChar(): Boolean = isLetterOrDigit() ||
+    Character.getType(this).let { it == Character.NON_SPACING_MARK.toInt() || it == Character.COMBINING_SPACING_MARK.toInt() }
+
 /**
  * Replaces any run of four or more digits in [text], written or spoken ("nine eight seven six", "double five ...",
  * "९८७६"), with "[number]". Run on every piece of speech before it may reach a language model.
@@ -230,7 +234,7 @@ fun maskNumbers(text: String): String {
         val body = run.dropLast(trailing.size)
         if (runDigits >= 4) {
             // keep punctuation around the number: "(98765 43210)." -> "([number])."
-            out.append(body.first().takeWhile { !it.isLetterOrDigit() }).append(MASK).append(body.last().takeLastWhile { !it.isLetterOrDigit() })
+            out.append(body.first().takeWhile { !it.isWordChar() }).append(MASK).append(body.last().takeLastWhile { !it.isWordChar() })
         } else body.forEach { out.append(it) }
         trailing.forEach { out.append(it) }
         run = mutableListOf(); runDigits = 0
@@ -238,7 +242,7 @@ fun maskNumbers(text: String): String {
 
     for (p in parts) {
         if (p.isBlank()) { if (run.isNotEmpty()) run.add(p) else out.append(p); continue }
-        val w = toAsciiDigits(p).lowercase().trim { !it.isLetterOrDigit() }
+        val w = toAsciiDigits(p).lowercase().trim { !it.isWordChar() }
         val digitCount = when {
             w.isNotEmpty() && Regex("^[\\d\\-./,]+$").matches(w) && w.any { it.isDigit() } -> w.count { it.isDigit() }
             w in WORD_DIGITS -> 1
