@@ -3,6 +3,8 @@
 For Team Token Titans, **after the finale**. Written 9 Dec 2026. Not for the 13 Dec build.
 Related: [core-idea.md](core-idea.md), [voice-agent.md](voice-agent.md), [build-plan.md](build-plan.md).
 
+**Stack (decided 10 Dec 2026):** Flutter app, llama.cpp for the on-device models (through Dart bindings, FFI). Code is in `mobile/`.
+
 **Status of the facts below:** model names, sizes and memory figures come from an AI-generated proposal and general knowledge. **None have been measured on a phone yet.** Phase 0 exists to verify them before we commit.
 
 ## 1. Goal
@@ -35,7 +37,7 @@ A single Android app that does everything Filee does, **with no internet after s
 
 ## 4. Architecture
 ```
-Android app (Kotlin, Jetpack Compose)
+Flutter app (Dart; Android first, iPhone later from the same code)
 |
 |-- UI: orb, live form, camera, keypad, find-it guides
 |-- Session state (one source of truth): form, answers, pending confirmations
@@ -70,7 +72,7 @@ Android app (Kotlin, Jetpack Compose)
 - A small vision-language model returns: form title, fields, questions in Hindi and English, field types, answer boxes, character boxes, tick boxes, confidence.
 - Load the vision part, read once, unload it.
 - Run the same position checks as the web version (inside the page, not on printed text, no overlaps, size fits the type). Unsure fields go to the answer list.
-- **Candidates:** Qwen2.5-VL-3B, Qwen3-VL-4B, or a small Gemma vision model, through llama.cpp. Compare in Phase 0.
+- **Candidates:** Qwen2.5-VL-3B, Qwen3-VL-4B, or a small Gemma vision model, through llama.cpp (Dart bindings). Compare in Phase 0.
 
 ### 5.4 Voice in
 - Voice activity detection tells when the user has stopped (important for elderly users who pause).
@@ -83,7 +85,7 @@ Android app (Kotlin, Jetpack Compose)
 - Output constrained by a grammar so every reply is either a valid tool call or a short spoken reply.
 - Small context: the skill summary, field status, the last few turns.
 - **Rules enforced by code, not by the model:** finish needs a confirmed review; saved details need a yes; numbers need a confirm.
-- **Candidates:** Qwen 3 to 4B or Gemma small models, 4-bit, through llama.cpp or Google's on-device runtime. Compare Hindi tool-calling quality in Phase 0.
+- **Candidates:** Qwen 3 to 4B or Gemma small models, 4-bit, through llama.cpp (Dart bindings), with a grammar (GBNF) for tool calls. Compare Hindi tool-calling quality in Phase 0.
 
 ### 5.6 Voice out
 - Indian English and Hindi voices, streamed sentence by sentence.
@@ -140,7 +142,7 @@ Small test app, no polish. Answer these with numbers:
 **Go / no-go:** reply within about 3 s, at least 90% correct tool calls, usable positions on most forms. If not, ship the Lite tier first.
 
 ### Phase 1: Core app (4 to 6 weeks)
-- Compose UI with orb, live form, keypad, guides
+- Flutter UI with orb, live form, keypad, guides
 - Session state, deterministic engine, form drawing, PDF export
 - Known-form library and matching
 - Model manager with download and load/unload
@@ -167,8 +169,8 @@ Small test app, no polish. Answer these with numbers:
 
 | Area | Skills needed |
 |---|---|
-| Android app | Kotlin, Compose, camera, PDF |
-| On-device AI | llama.cpp or similar, ONNX, quantisation, native code (JNI) |
+| App | Flutter and Dart, camera, PDF, platform channels |
+| On-device AI | llama.cpp (GGUF models, quantisation), Dart FFI, ONNX for speech |
 | Speech | VAD, speech-to-text and voice models, audio on Android |
 | Forms and quality | Form skills, test sets, measurement |
 | Product | Real-user testing, service-centre partners, compliance |

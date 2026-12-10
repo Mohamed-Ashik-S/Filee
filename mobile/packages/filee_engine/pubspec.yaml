@@ -1,0 +1,11 @@
+name: filee_engine
+description: Filee's deterministic form engine. Pure Dart, no Flutter, no AI, so it is tested on any machine.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
