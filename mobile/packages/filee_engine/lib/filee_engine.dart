@@ -2,6 +2,8 @@
 /// session and the drawing layout. No Flutter, no AI. The app and, later, the llama.cpp agent both drive it.
 library;
 
+export 'src/agent.dart';
+export 'src/agent_eval.dart';
 export 'src/commands.dart';
 export 'src/drawing.dart';
 export 'src/format.dart';

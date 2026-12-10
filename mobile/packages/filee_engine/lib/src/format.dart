@@ -264,7 +264,10 @@ String _trailingPunct(String s) {
 
 /// Replaces any run of four or more digits in [text], written or spoken ("nine eight seven six", "double five",
 /// "९८७६", "नौ आठ दो पाँच"), with "[number]". Run on every piece of speech before it may reach a language model.
-String maskNumbers(String text) {
+///
+/// [onMask] receives what was masked (the user's own words, without surrounding punctuation), and [replacement]
+/// replaces "[number]": maskNumberTokens() uses both to number the tokens and keep the originals on the phone.
+String maskNumbers(String text, {void Function(String original)? onMask, String replacement = _mask}) {
   final out = StringBuffer();
   var run = <String>[];
   var runDigits = 0;
@@ -277,10 +280,14 @@ String maskNumbers(String text) {
     }
     if (runDigits >= 4) {
       // keep punctuation around the number: "(98765 43210)." -> "([number])."
+      final lead = _leadingPunct(run.first);
+      final trail = _trailingPunct(run.last);
+      final body = run.join();
+      onMask?.call(body.substring(lead.length, body.length - trail.length));
       out
-        ..write(_leadingPunct(run.first))
-        ..write(_mask)
-        ..write(_trailingPunct(run.last));
+        ..write(lead)
+        ..write(replacement)
+        ..write(trail);
     } else {
       run.forEach(out.write);
     }

@@ -1,8 +1,14 @@
 import 'package:filee_engine/filee_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter/foundation.dart';
+
 import '../app_state.dart';
+import '../lab/lab_screen.dart';
 import '../ui_text.dart';
+
+/// The Phase 0 lab shows in debug builds, or in any build made with --dart-define=FILEE_LAB=true.
+const showLab = kDebugMode || bool.fromEnvironment('FILEE_LAB');
 
 class HomeScreen extends StatefulWidget {
   final FileeState state;
@@ -38,7 +44,15 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Filee', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
-        actions: [LangButton(state: s)],
+        actions: [
+          if (showLab && s.loaded)
+            IconButton(
+              tooltip: 'Phase 0 lab',
+              icon: const Icon(Icons.science_outlined),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LabScreen(forms: s.forms))),
+            ),
+          LangButton(state: s),
+        ],
       ),
       body: !s.loaded
           ? const Center(child: CircularProgressIndicator())

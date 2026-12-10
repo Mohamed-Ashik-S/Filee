@@ -4,17 +4,55 @@ _10 Dec 2026. The stack changed from Kotlin to **Flutter + llama.cpp**. This rep
 ## Where things stand
 - **Branch:** `android-offline`. The Flutter app is in `mobile/`.
 - **Old Kotlin app:** it's in `../android/`, in commit `12b1d38`. It is superseded, and the user decides whether to delete it.
-- **Plan:** [../offline-android-plan.md](../offline-android-plan.md), now saying Flutter + llama.cpp. We are early in **Phase 1** (core app). Phase 0 (measuring models on real phones) has not started.
+- **Plan:** [../offline-android-plan.md](../offline-android-plan.md), now saying Flutter + llama.cpp. Phase 1 (core app) works without AI. **Phase 0** (measuring models on the phone) has started: the agent bench runs, and Qwen3-4B has one result (below).
 
 **Verified** (Flutter 3.50.2, Dart 3.14):
-- `dart test` in `packages/filee_engine`: all 30 tests pass.
+- `dart test` in `packages/filee_engine`: all 36 tests pass (30 engine + 6 agent).
 - `flutter analyze`: no issues, for the app and the engine.
 - `assets/forms/` is byte-identical to `public/forms`.
 
 **Also verified** (10 Dec, on the user's machine, Flutter installed at `C:\dev\flutter`; Smart App Control turned off by the user):
 - `flutter test`: all 3 app tests pass.
 - `flutter build apk --debug` builds.
-- The app is installed and launched on the user's phone (CPH2767, Android 17 / API 37). Nobody has tried it by hand yet.
+- The app is installed on the user's phone and the user tried it: it works. The phone is a OnePlus 15R (CPH2767): Snapdragon SM8845, 12 GB RAM, Android 17 / API 37, adb serial `3C15CJ00RGC00000`.
+
+## Phase 0: agent bench (llama.cpp through `llamadart` 0.26.2)
+- **Engine side**:
+  - `packages/filee_engine/lib/src/agent.dart`: tools, the reply JSON schema, the system prompt, `maskNumberTokens()` (numbers become `<NUM_1>`, and the originals stay on the phone) and `parseAgentReply()`.
+  - `agent_eval.dart`: 34 cases in Hindi, English and Hinglish, and `scoreCase()`, which checks values with `validateAnswer`.
+- **App side**:
+  - `lib/lab/agent_bench.dart` runs the cases with JSON-schema constrained output, `enableThinking: false`, temp 0.
+  - `lib/lab/lab_screen.dart` shows the results.
+  - The lab is the flask icon on the home screen (debug builds, or `--dart-define=FILEE_LAB=true`).
+  - Auto-run: `flutter run -d 3C15CJ00RGC00000 --dart-define=FILEE_BENCH=first` (or a model file name). Logcat lines start with `FILEE_BENCH`.
+  - Results are JSON in `/sdcard/Android/data/app.filee.offline/files/bench/`.
+- **Putting a model on the phone.** A file that adb pushes into `Android/data/...` belongs to the shell user, so the app can't read it. llama.cpp then reports "not GGUF". Use the app's private folder instead:
+  ```
+  adb push x.gguf /data/local/tmp/ && adb shell chmod 644 /data/local/tmp/x.gguf
+  adb shell run-as app.filee.offline sh -c "mkdir -p files/models && cp /data/local/tmp/x.gguf files/models/"
+  ```
+  Reinstalling the app (`flutter install` uninstalls first) deletes `files/models`, so copy the model again afterwards. `flutter run` keeps it.
+- **Qwen3-4B-Instruct-2507 Q4_K_M, GPU (Vulkan) on, 10 Dec:**
+
+  | Measure | Result | Target |
+  |---|---|---|
+  | Correct | **31/34 (91%)** | at least 90% |
+  | Median reply | 18.9 s | about 3 s |
+  | p90 | 52.7 s | |
+  | Load | 16 s | |
+  | Peak memory | 3.8 GB | |
+
+  **The speed figures are not reliable.** The screen was off for most of the run, and a 4.5 GB `adb push` ran during it. The clean cases took 3.6 to 4.8 s, at about 13 tok/s decode. The prompt is about 520 tokens, or about 780 for the pension form. The throttled cases decoded at 1 to 2 tok/s.
+- **The 3 failures:**
+  - `several-en`: "name + amount" filled only the name.
+  - `fill-anything`: it invented "Mumbai" for the branch.
+  - `half`: it filled "umm my name is...".
+- **Things to change, from the results:**
+  - The model sometimes writes a long text into `value` for `explain_field`. Make `value` empty for every tool except `set_field`/`set_language`.
+  - The model puts `<NUM_1>` into `say`, so `say` must be unmasked too.
+- **Gemma 3n E4B Q4_K_M** (4.5 GB) is in `/data/local/tmp` on the phone, not run yet. Both GGUFs are also in the session scratchpad, which may be cleared. Download them from:
+  - `https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf`
+  - `https://huggingface.co/unsloth/gemma-3n-E4B-it-GGUF/resolve/main/gemma-3n-E4B-it-Q4_K_M.gguf`
 
 **Warning to fix later:** the build says `flutter_tts` applies the Kotlin Gradle Plugin, and future Flutter versions will refuse to build such plugins. Upgrade `flutter_tts` when a version with built-in Kotlin support is out, or replace it.
 
@@ -58,7 +96,7 @@ mobile/
 ```
 cd mobile
 flutter pub get
-flutter test                                   # widget tests: run these first, never run yet
+flutter test                                   # widget tests
 flutter run                                    # phone (USB debugging) or emulator
 cd packages/filee_engine && dart test          # engine
 ```
@@ -71,23 +109,21 @@ cd packages/filee_engine && dart test          # engine
   - PDF export (paint the same `layoutAnswers()` ops);
   - saved details (flutter_secure_storage / Keystore) and service-centre mode;
   - the model manager;
-  - llama.cpp (Phase 2) and the speech models;
+  - the agent inside the fill screen (Phase 2), and the speech models;
   - reading new forms from a photo (Phase 3).
 
 ## Next steps
-1. On the user's machine:
-   - run `flutter test` and fix any failures;
-   - run `flutter run` on a phone and go through the checklist in the browser preview, "Things to try".
+1. **Phase 0, continued:**
+   - Rerun Qwen with the screen kept on (add a wakelock in the lab), once with the GPU on and once with the CPU.
+   - Run Gemma 3n E4B the same way.
+   - Apply the fixes listed above, then rerun.
+   - Go / no-go: at least 90% correct and about 3 s per reply.
 2. **Phase 1:**
    - PDF export;
    - sample-form pictures;
    - saved details;
    - the model manager shell (download, checksum, load and unload by stage, Wi-Fi only).
-3. **Phase 2 groundwork:**
-   - pick the llama.cpp Dart binding;
-   - define the agent's tools over `Session`;
-   - wire up a GBNF grammar;
-   - run a 4-bit Qwen3-4B or Gemma 3n on the user's phone.
+3. **Phase 2:** connect the agent's tools to `Session`; the binding is decided: `llamadart`, with JSON-schema output instead of hand-written GBNF.
 
 ## Browser preview
 - URL: https://claude.ai/artifact/VGPHV9Zc4pGcxpwr7bMUVJ (slug `e4e5c5ad-31ed-476d-997a-dce117789475`).
