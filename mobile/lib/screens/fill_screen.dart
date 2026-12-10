@@ -1,7 +1,10 @@
 import 'package:filee_engine/filee_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:share_plus/share_plus.dart';
+
 import '../app_state.dart';
+import '../export/form_pdf.dart';
 import '../ui_text.dart';
 import '../voice.dart';
 import '../widgets/form_preview.dart';
@@ -47,6 +50,31 @@ class _FillScreenState extends State<FillScreen> {
     _spokenTurn = s.turnCount;
     _spokenLang = s.lang;
     widget.voice.speak([s.said, spokenText(turn, s.lang)].whereType<String>().join(' '), s.lang);
+  }
+
+  bool _makingPdf = false;
+
+  /// Makes the PDF on the phone and opens the share sheet (save to Files, print, WhatsApp...).
+  Future<void> _sharePdf(Session session, Lang lang) async {
+    setState(() => _makingPdf = true);
+    try {
+      final file = await exportFormPdf(
+        form: session.form,
+        image: widget.state.images[session.form.id],
+        values: session.finalValues(),
+        later: session.laterFields(),
+        lang: lang,
+      );
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path, mimeType: 'application/pdf')],
+        title: session.form.title.get(lang),
+      ));
+    } catch (e) {
+      debugPrint('Filee: PDF failed ($e)');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(UiText.get('pdfFailed', lang))));
+    } finally {
+      if (mounted) setState(() => _makingPdf = false);
+    }
   }
 
   void _home() {
@@ -234,7 +262,16 @@ class _FillScreenState extends State<FillScreen> {
         for (final f in later) Text('• ${f.label.get(lang)}${f.help != null ? ': ${f.help!.get(lang)}' : ''}'),
       ],
       const SizedBox(height: 16),
-      FilledButton(onPressed: _home, child: Text(UiText.get('newForm', lang))),
+      FilledButton.icon(
+        key: const Key('save-pdf'),
+        onPressed: _makingPdf ? null : () => _sharePdf(session, lang),
+        icon: _makingPdf
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.picture_as_pdf),
+        label: Text(UiText.get(_makingPdf ? 'makingPdf' : 'savePdf', lang)),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton(onPressed: _home, child: Text(UiText.get('newForm', lang))),
     ];
   }
 }

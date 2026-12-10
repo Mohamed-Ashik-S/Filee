@@ -68,6 +68,13 @@ _10 Dec 2026. The stack changed from Kotlin to **Flutter + llama.cpp**. This rep
 - **In the app** (`FileeState._latin`): `set_field` values for name and text fields, and plain answers to a name or text question, go through Nano plus the check when the phone has AICore, else the code converter. Text with digits never goes to the model.
 - **Agent bench after this:** 44/45 (`bench/agent-nano4fast-tools-45cases-latin.json`). The eval now compares values the way the form keeps them, so "Ajmer" for "अजमेर" passes. Still failing: `unknown-hinglish`.
 
+## PDF export (10 Dec)
+- On the finished screen, **Save or share as PDF** makes the PDF on the phone and opens the share sheet (save to Files, print, WhatsApp). `share_plus` is the only new package.
+- Page 1: the form picture with the answers, drawn by the same `FormPainter` as the screen, at up to 2400 px (sideways A4 for a wide form). Then the numbered answer list, what to do by hand, what is still to find, the date and "check every answer before you sign". Pages are drawn by Flutter, so Hindi is shaped correctly.
+- `lib/export/pdf_writer.dart` is our own small PDF writer (one zlib-compressed picture per page; no PDF library). `lib/export/form_pdf.dart` draws the pages. Only the latest export is kept, in the app's cache folder.
+- On the OnePlus 15R: 80 to 280 ms per PDF, 75 to 620 KB. `FILEE_BENCH=pdf` (`lib/lab/pdf_check.dart`) exports every form with sample answers in both languages into the bench folder, to look at from the computer.
+- **Checked by the user on the phone (10 Dec):** saving and sharing work.
+
 ## Phase 0: agent bench (llama.cpp through `llamadart` 0.26.2)
 - **Engine side**:
   - `packages/filee_engine/lib/src/agent.dart`: tools, the reply JSON schema, the system prompt, `maskNumberTokens()` (numbers become `<NUM_1>`, and the originals stay on the phone) and `parseAgentReply()`.
@@ -202,7 +209,7 @@ cd packages/filee_engine && dart test          # engine
    - For the fallback: rerun Qwen with the screen on, once with the GPU and once with the CPU, and run Gemma 3n E4B.
    - Go / no-go: at least 90% correct and about 3 s per reply. Nano with tools already meets it.
 3. **Phase 1:**
-   - PDF export;
+   - PDF export: done (10 Dec);
    - sample-form pictures;
    - saved details;
    - the model manager shell (download, checksum, load and unload by stage, Wi-Fi only).
