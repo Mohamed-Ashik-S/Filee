@@ -105,7 +105,7 @@ void main() {
   test('names are capitalised and cleaned', () {
     expect(ok('name', 'ramesh kumar'), 'RAMESH KUMAR');
     expect(ok('name', 'sita 123 devi'), 'SITA DEVI');
-    expect(ok('name', 'रमेश कुमार'), 'रमेश कुमार');
+    expect(ok('name', 'रमेश कुमार'), 'RAMESH KUMAR'); // our forms are in English
     expect(err('name', '12'), 'errName');
   });
 

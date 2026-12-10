@@ -2,6 +2,7 @@
 // (Aadhaar checksum, PAN, masking of spoken numbers). Pure functions, no Flutter, no AI.
 
 import 'skill.dart';
+import 'translit.dart';
 
 const _devDigits = '०१२३४५६७८९';
 
@@ -395,7 +396,7 @@ Checked validateAnswer(SkillField field, String? raw, [DateTime? now]) {
       final v = _parseAmount(text);
       return (v.isEmpty || v.length > 18) ? const Bad('errNumber') : Ok(v);
     case 'name':
-      final v = text
+      final v = toLatin(text) // our forms are in English: a Devanagari name goes in English letters
           .replaceAll(RegExp(r'[0-9०-९_@#$%^*=+<>{}\[\]|\\~`"]'), ' ')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim()
@@ -405,7 +406,8 @@ Checked validateAnswer(SkillField field, String? raw, [DateTime? now]) {
       final o = _matchOption(field, text);
       return o == null ? const Bad('errChoice') : Ok(o.en);
     default:
-      return Ok(text.replaceAll(RegExp(r'\s+'), ' ').toUpperCase()); // forms ask for BLOCK LETTERS
+      // forms ask for BLOCK LETTERS, in English letters
+      return Ok(toLatin(text).replaceAll(RegExp(r'\s+'), ' ').toUpperCase());
   }
 }
 

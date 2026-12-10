@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'agent_bench.dart';
 import 'speech_lab.dart';
+import 'translit_bench.dart';
 
 /// Phase 0 lab: pick a model file on the phone and run the agent eval set on it.
 /// [autoRun]: a model file name (or "first") to start at once, for runs started from the computer.
@@ -29,6 +30,10 @@ class _LabScreenState extends State<LabScreen> {
     _refresh().then((_) {
       final auto = widget.autoRun;
       if (auto == null || auto.isEmpty) return;
+      if (auto == 'translit') {
+        _translit.run();
+        return;
+      }
       if (auto.startsWith('nano-')) {
         // nano-<stable|preview>-<json|tools>
         final parts = auto.split('-');
@@ -43,6 +48,7 @@ class _LabScreenState extends State<LabScreen> {
   }
 
   final _nano = <String, String>{}; // stage -> status line
+  final _translit = TranslitBench();
 
   Future<void> _checkNano() async {
     for (final stage in ['stable', 'preview']) {
@@ -124,6 +130,18 @@ class _LabScreenState extends State<LabScreen> {
               ]),
             ),
           ),
+        const Divider(height: 32),
+        Text('English letters for Devanagari names and places', style: t.titleMedium),
+        ListenableBuilder(
+          listenable: _translit,
+          builder: (context, _) => Card(
+            child: ListTile(
+              title: const Text('Code converter vs Gemini Nano'),
+              subtitle: Text(_translit.status.isEmpty ? '${translitCases.length} names and places' : _translit.status),
+              trailing: FilledButton(onPressed: _translit.running ? null : _translit.run, child: const Text('Run')),
+            ),
+          ),
+        ),
         if (b != null) ...[
           const Divider(height: 32),
           ListenableBuilder(listenable: b, builder: (context, _) => _results(context, b)),

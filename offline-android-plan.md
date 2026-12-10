@@ -90,7 +90,7 @@ Flutter app (Dart; Android first, iPhone later from the same code)
 ### 5.4 Voice in
 - Voice activity detection tells when the user has stopped (important for elderly users who pause).
 - Speech-to-text for Hindi, English and Hinglish; only the user's language loaded.
-- Roman-letter output where available, for writing names on English forms.
+- Roman-letter output where available, for writing names on English forms. **Done (10 Dec):** Devanagari answers to name and text fields are written in English letters: Gemini Nano with a check that it keeps every letter (45/46 names and places), the code converter as fallback (33/46).
 - **Candidates:** Silero VAD; IndicConformer, Shruti, or a Hinglish-tuned Whisper, through sherpa-onnx or ONNX Runtime. Verify each exists in a phone-ready format and its licence.
 - **AICore's GenAI speech recognition (Advanced mode) measured better and is used where available** (10 Dec, speech lab, 20 recorded English and Hinglish sentences on the OnePlus 15R): 17/20 against 15/20 for the phone's recognizer, and every Hinglish number right. `en-IN` works in practice. The phone's own Hindi recognizer was not installed. The phone's recognizer stays as the fallback (same audio) and on phones without AICore.
 

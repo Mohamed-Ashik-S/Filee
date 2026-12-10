@@ -58,7 +58,15 @@ _10 Dec 2026. The stack changed from Kotlin to **Flutter + llama.cpp**. This rep
   - AICore basic mode writes Hinglish as nonsense; ruled out.
   - AICore failed with UNKNOWN on the IFSC sentence (7.6 s, spelled letters), in both modes.
 - **Adopted** (measured better, by the user's rule): `Voice.listen` uses AICore advanced live from the mic (`listen` in `SpeechBridge.kt`, en-IN or hi-IN). One mic capture feeds AICore and is kept. If AICore fails, the phone's on-device recognizer hears the same audio, so the user need not repeat. It ends 1.2 s after speech, on stop, after 8 s of nothing, or after 20 s. Words heard so far show under the mic button. Phones without AICore speech use speech_to_text as before. The log line is `FILEE_VOICE <engine> "<words>"`.
-- **Not yet checked:** the live path on the phone with the user's voice.
+- **Live test by the user (10 Dec):** felt good, no issues. AICore handled every answer; the fallback was not needed.
+
+## English letters for Devanagari answers (10 Dec)
+- **Why:** AICore speech writes Hindi (and some Hinglish) in Devanagari, so a branch was saved as "इंपाल". Our forms are in English block letters.
+- **Code converter** `toLatin` (engine `translit.dart`): letter by letter, drops the silent "a", n before p/b/m becomes m, सिंह -> singh. `validateAnswer` applies it to `name` and `text` answers, so nothing Devanagari reaches an English form, on any phone.
+- **Gemini Nano** (`lib/agent/nano_latin.dart`) knows the usual spellings (लखनऊ -> Lucknow, मेन रोड -> Main Road, एसबीआई -> SBI). It sometimes loses letters from a name (आशिक -> "Aak", इबोम्चा -> "Ibama", तिरुचिरापल्ली -> "Trichy"). `pickLatin` keeps Nano's answer only if no word is much shorter than the code's (short capitals like SBI allowed).
+- **Bench** (lab screen, "Code converter vs Gemini Nano"; `FILEE_BENCH=translit`; `bench/translit-oneplus15r.json`), 46 names and places: code 33/46, Nano 42/46, **Nano with the check 45/46**, Nano median 0.18 s. Caveat: the check was written after seeing Nano's misses on this same set; a fresh set would be a fairer test.
+- **In the app** (`FileeState._latin`): `set_field` values for name and text fields, and plain answers to a name or text question, go through Nano plus the check when the phone has AICore, else the code converter. Text with digits never goes to the model.
+- **Agent bench after this:** 44/45 (`bench/agent-nano4fast-tools-45cases-latin.json`). The eval now compares values the way the form keeps them, so "Ajmer" for "अजमेर" passes. Still failing: `unknown-hinglish`.
 
 ## Phase 0: agent bench (llama.cpp through `llamadart` 0.26.2)
 - **Engine side**:
@@ -190,7 +198,7 @@ cd packages/filee_engine && dart test          # engine
 ## Next steps
 1. **Rule from the user:** use an AICore feature only when it measures better than what we have, on the same tests.
 2. **Phase 0, continued:**
-   - Live test of AICore speech on the fill screen (done in the lab from recordings: AICore adopted). Tune the 1.2 s end-of-speech pause for elderly users if needed.
+   - Tune the 1.2 s end-of-speech pause for elderly users if needed. Test Devanagari-to-English with a fresh set of names.
    - For the fallback: rerun Qwen with the screen on, once with the GPU and once with the CPU, and run Gemma 3n E4B.
    - Go / no-go: at least 90% correct and about 3 s per reply. Nano with tools already meets it.
 3. **Phase 1:**

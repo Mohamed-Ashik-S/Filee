@@ -141,7 +141,13 @@ CaseResult scoreCase(AgentCase c, FormSkill form, String raw, MaskedText masked,
 
 bool _valueOk(Expect e, AgentAction a, FormSkill form, MaskedText masked, DateTime? now) {
   final got = masked.unmask(lastNumberToken(a.value)); // as Session.applyAgent does
-  if (e.contains != null) return got.toLowerCase().contains(e.contains!.toLowerCase());
+  if (e.contains != null) {
+    if (e.tool != 'set_field') return got.toLowerCase().contains(e.contains!.toLowerCase());
+    // Compared as the form keeps them: अजमेर and Ajmer are both AJMER on an English form.
+    final field = form.fields.firstWhere((f) => f.id == e.fieldId);
+    String kept(String x) => switch (validateAnswer(field, x, now)) { Ok(:final value) => value, _ => x.toUpperCase() };
+    return kept(got).contains(kept(e.contains!));
+  }
   if (e.value == null) return true;
   if (e.tool != 'set_field') return got.trim().toLowerCase() == e.value!.toLowerCase();
   final field = form.fields.firstWhere((f) => f.id == e.fieldId);

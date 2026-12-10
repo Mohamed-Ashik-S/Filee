@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'agent/form_agent.dart';
+import 'agent/nano_latin.dart';
 
 /// App state. Holds the one Session (single source of truth for answers, plan section 4).
 class FileeState extends ChangeNotifier {
@@ -90,6 +91,24 @@ class FileeState extends ChangeNotifier {
   /// One thing the person said or typed. Free speech goes to the agent when there is one; commands (repeat,
   /// back, skip, yes...) and the yes / no to a read-back always go to code. If the agent fails, the guided flow
   /// takes the answer instead.
+  /// Our forms are in English. A name or place heard in Devanagari ("इंफाल") is written in English letters: Gemini
+  /// Nano where the phone has it, checked by [pickLatin] so a name never loses letters, else the code converter.
+  /// Text with numbers in it never goes to the model; masked `<NUM_n>` tokens stay as they are.
+  Future<String> _latin(String text) async {
+    if (!hasDevanagari(text)) return text;
+    final code = toLatin(text);
+    if (agent is! NanoAgent || RegExp(r'[0-9०-९]').hasMatch(text.replaceAll(RegExp(r'<NUM_\d+>'), ''))) return code;
+    try {
+      return pickLatin(code, await NanoLatin.convert(text));
+    } catch (e) {
+      debugPrint('Filee: Nano spelling failed ($e)');
+      return code;
+    }
+  }
+
+  Future<String> _latinAnswer(Prompt p, String text) async =>
+      p is Ask && wantsLatin(p.field.type) ? _latin(text) : text;
+
   Future<void> answer(String text) async {
     final s = session;
     if (s == null || text.trim().isEmpty || thinking) return;
@@ -99,6 +118,7 @@ class FileeState extends ChangeNotifier {
     final forAgent = a != null && (p is Ask || p is Review) && command == null;
     if (!forAgent) {
       said = null;
+      if (command == null) text = await _latinAnswer(p, text);
       _show(s.handle(text));
       return;
     }
@@ -122,7 +142,13 @@ class FileeState extends ChangeNotifier {
       for (final x in reply.actions.where((x) => x.tool == 'set_language')) {
         lang = x.value == 'hi' ? Lang.hi : Lang.en;
       }
-      final acts = reply.actions.where((x) => x.tool != 'set_language').toList();
+      final acts = [
+        for (final x in reply.actions.where((x) => x.tool != 'set_language'))
+          if (x.tool == 'set_field' && wantsLatin(s.form.fields.where((f) => f.id == x.fieldId).firstOrNull?.type ?? '') && hasDevanagari(x.value))
+            AgentAction(x.tool, x.fieldId, await _latin(x.value))
+          else
+            x
+      ];
       final filled = acts.any((x) => x.tool == 'set_field');
       if (p is Review && !filled && isChangeRequest(text) && findFieldByText(s.form.fields, text) >= 0) {
         // "change the amount" with no new value: code opens that question, as in the guided flow
@@ -130,7 +156,7 @@ class FileeState extends ChangeNotifier {
         _show(s.handle(text));
       } else if (acts.isEmpty && reply.say.isEmpty && p is Ask) {
         said = null;
-        _show(s.handle(text)); // the agent had nothing: treat it as a plain answer, checked by code
+        _show(s.handle(await _latinAnswer(p, text))); // the agent had nothing: a plain answer, checked by code
       } else {
         // The model's words are spoken only when it did nothing else (an off-topic answer, an explanation);
         // otherwise the app's own messages say what happened. Number tokens are put back on the phone.
