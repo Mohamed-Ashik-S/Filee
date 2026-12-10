@@ -4,6 +4,7 @@ import 'package:filee_engine/filee_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'agent_bench.dart';
+import 'speech_lab.dart';
 
 /// Phase 0 lab: pick a model file on the phone and run the agent eval set on it.
 /// [autoRun]: a model file name (or "first") to start at once, for runs started from the computer.
@@ -80,7 +81,13 @@ class _LabScreenState extends State<LabScreen> {
     final t = Theme.of(context).textTheme;
     final b = _bench;
     return Scaffold(
-      appBar: AppBar(title: const Text('Phase 0 lab: agent'), actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh))]),
+      appBar: AppBar(title: const Text('Phase 0 lab: agent'), actions: [
+        IconButton(
+            tooltip: 'Speech lab',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SpeechLabScreen())),
+            icon: const Icon(Icons.record_voice_over)),
+        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
+      ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text('Runs ${agentCases.length} Hindi, English and Hinglish sentences through a model on this phone and checks the actions it picks.',
             style: t.bodyMedium),

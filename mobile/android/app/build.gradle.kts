@@ -50,5 +50,7 @@ flutter {
 dependencies {
     // Phase 0: Gemini Nano through AICore (AiCoreBridge.kt). The model itself is downloaded and run by AICore.
     implementation("com.google.mlkit:genai-prompt:1.0.0")
+    // Speech lab: AICore speech recognition, compared with the phone's recognizer (SpeechBridge.kt).
+    implementation("com.google.mlkit:genai-speech-recognition:1.0.0-beta1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }

@@ -1,0 +1,2078 @@
+{
+  "configs": {
+    "aicore-advanced en-US": "available",
+    "aicore-advanced en-IN": "available",
+    "aicore-advanced hi-IN": "available",
+    "aicore-basic en-US": "available",
+    "aicore-basic hi-IN": "available"
+  },
+  "summary": {
+    "android en-IN": {
+      "en": {
+        "passed": 8,
+        "total": 10,
+        "wer": 0.279,
+        "median_wait_ms": 1532,
+        "errors": 0
+      },
+      "hinglish": {
+        "passed": 7,
+        "total": 10,
+        "wer": 0.312,
+        "median_wait_ms": 1539,
+        "errors": 0
+      }
+    },
+    "android hi-IN": {
+      "en": {
+        "passed": 0,
+        "total": 10,
+        "wer": 1.0,
+        "median_wait_ms": 0,
+        "errors": 10
+      },
+      "hinglish": {
+        "passed": 0,
+        "total": 10,
+        "wer": 1.0,
+        "median_wait_ms": 0,
+        "errors": 10
+      }
+    },
+    "aicore-advanced en-US": {
+      "en": {
+        "passed": 7,
+        "total": 10,
+        "wer": 0.21,
+        "median_wait_ms": 1035,
+        "errors": 1
+      },
+      "hinglish": {
+        "passed": 10,
+        "total": 10,
+        "wer": 0.156,
+        "median_wait_ms": 1034,
+        "errors": 0
+      }
+    },
+    "aicore-advanced en-IN": {
+      "en": {
+        "passed": 7,
+        "total": 10,
+        "wer": 0.21,
+        "median_wait_ms": 961,
+        "errors": 1
+      },
+      "hinglish": {
+        "passed": 10,
+        "total": 10,
+        "wer": 0.156,
+        "median_wait_ms": 1000,
+        "errors": 0
+      }
+    },
+    "aicore-advanced hi-IN": {
+      "en": {
+        "passed": 2,
+        "total": 10,
+        "wer": 0.881,
+        "median_wait_ms": 920,
+        "errors": 1
+      },
+      "hinglish": {
+        "passed": 9,
+        "total": 10,
+        "wer": 0.19,
+        "median_wait_ms": 825,
+        "errors": 0
+      }
+    },
+    "aicore-basic en-US": {
+      "en": {
+        "passed": 8,
+        "total": 10,
+        "wer": 0.281,
+        "median_wait_ms": 344,
+        "errors": 1
+      },
+      "hinglish": {
+        "passed": 4,
+        "total": 10,
+        "wer": 0.896,
+        "median_wait_ms": 315,
+        "errors": 2
+      }
+    },
+    "aicore-basic hi-IN": {
+      "en": {
+        "passed": 1,
+        "total": 10,
+        "wer": 0.923,
+        "median_wait_ms": 264,
+        "errors": 1
+      },
+      "hinglish": {
+        "passed": 8,
+        "total": 10,
+        "wer": 0.273,
+        "median_wait_ms": 259,
+        "errors": 0
+      }
+    }
+  },
+  "runs": [
+    {
+      "id": "en-name",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": "my name is Mohammed Aashiq",
+      "ms": 3543,
+      "audio_ms": 2000,
+      "wait_ms": 1543,
+      "error": null,
+      "pass": true,
+      "wer": 0.4,
+      "missing": []
+    },
+    {
+      "id": "en-withdraw",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " I want to withdraw 25000",
+      "ms": 4741,
+      "audio_ms": 3200,
+      "wait_ms": 1541,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "en-branch",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " my branches mangam",
+      "ms": 4134,
+      "audio_ms": 2600,
+      "wait_ms": 1534,
+      "error": null,
+      "pass": true,
+      "wer": 0.5,
+      "missing": []
+    },
+    {
+      "id": "en-place",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " 113",
+      "ms": 3818,
+      "audio_ms": 2300,
+      "wait_ms": 1518,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "tiruchirappalli"
+      ]
+    },
+    {
+      "id": "en-phone",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " my phone number is 9 984001 23456",
+      "ms": 5426,
+      "audio_ms": 3900,
+      "wait_ms": 1526,
+      "error": null,
+      "pass": false,
+      "wer": 0.2,
+      "missing": [
+        "9840123456"
+      ]
+    },
+    {
+      "id": "en-dob",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " my date of birth is 14th March 1958",
+      "ms": 4725,
+      "audio_ms": 3200,
+      "wait_ms": 1525,
+      "error": null,
+      "pass": true,
+      "wer": 0.125,
+      "missing": []
+    },
+    {
+      "id": "en-ifsc",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " the IFSC code is SBI n0001 234",
+      "ms": 18699,
+      "audio_ms": 7600,
+      "wait_ms": 11099,
+      "error": null,
+      "pass": true,
+      "wer": 0.4,
+      "missing": []
+    },
+    {
+      "id": "en-change",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " change the amount to 5000",
+      "ms": 3932,
+      "audio_ms": 2400,
+      "wait_ms": 1532,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-father",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " my father's name is ramasamy",
+      "ms": 4332,
+      "audio_ms": 2800,
+      "wait_ms": 1532,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-yes",
+      "lang": "en",
+      "config": "android en-IN",
+      "text": " yes that is correct",
+      "ms": 3132,
+      "audio_ms": 1600,
+      "wait_ms": 1532,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-sunita",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " mera naam Sunita Devi hai",
+      "ms": 3823,
+      "audio_ms": 2300,
+      "wait_ms": 1523,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-25000",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " Mujhe 25000 nikalna hai",
+      "ms": 4539,
+      "audio_ms": 3000,
+      "wait_ms": 1539,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-age",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " Meri umra 72 Sal hai",
+      "ms": 4231,
+      "audio_ms": 2700,
+      "wait_ms": 1531,
+      "error": null,
+      "pass": true,
+      "wer": 0.4,
+      "missing": []
+    },
+    {
+      "id": "hinglish-imphal",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " Mera Gaon Imphal ke pass hai",
+      "ms": 4322,
+      "audio_ms": 2800,
+      "wait_ms": 1522,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "hinglish-husband",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " Mere Pati ka naam Rameshwar propersata",
+      "ms": 6246,
+      "audio_ms": 4700,
+      "wait_ms": 1546,
+      "error": null,
+      "pass": false,
+      "wer": 0.286,
+      "missing": [
+        "prasad"
+      ]
+    },
+    {
+      "id": "hinglish-yes",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " han sab sab sahi hai",
+      "ms": 3838,
+      "audio_ms": 2300,
+      "wait_ms": 1538,
+      "error": null,
+      "pass": true,
+      "wer": 0.5,
+      "missing": []
+    },
+    {
+      "id": "hinglish-name",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " mera naam Rajesh Kumar hai",
+      "ms": 3936,
+      "audio_ms": 2400,
+      "wait_ms": 1536,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-withdraw",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " Mujhe 5000 nikalna hai",
+      "ms": 4239,
+      "audio_ms": 2700,
+      "wait_ms": 1539,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-change",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " amount change karo 35000 kar do",
+      "ms": 4339,
+      "audio_ms": 2800,
+      "wait_ms": 1539,
+      "error": null,
+      "pass": false,
+      "wer": 0.167,
+      "missing": [
+        "3000"
+      ]
+    },
+    {
+      "id": "hinglish-account",
+      "lang": "hinglish",
+      "config": "android en-IN",
+      "text": " Mera account number 12345678901 to hai",
+      "ms": 5647,
+      "audio_ms": 4100,
+      "wait_ms": 1547,
+      "error": null,
+      "pass": false,
+      "wer": 0.4,
+      "missing": [
+        "123456789012"
+      ]
+    },
+    {
+      "id": "en-name",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2000,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "mohamed",
+        "ashik"
+      ]
+    },
+    {
+      "id": "en-withdraw",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 3200,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "25000",
+        "withdraw"
+      ]
+    },
+    {
+      "id": "en-branch",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2600,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "mangam"
+      ]
+    },
+    {
+      "id": "en-place",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2300,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "tiruchirappalli"
+      ]
+    },
+    {
+      "id": "en-phone",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 3900,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "9840123456"
+      ]
+    },
+    {
+      "id": "en-dob",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 3200,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "14",
+        "march",
+        "1958"
+      ]
+    },
+    {
+      "id": "en-ifsc",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 7600,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "sbin0001234"
+      ]
+    },
+    {
+      "id": "en-change",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2400,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "5000",
+        "amount"
+      ]
+    },
+    {
+      "id": "en-father",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2800,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "ramasamy"
+      ]
+    },
+    {
+      "id": "en-yes",
+      "lang": "en",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 1600,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "yes",
+        "correct"
+      ]
+    },
+    {
+      "id": "hinglish-sunita",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2300,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "sunita",
+        "devi"
+      ]
+    },
+    {
+      "id": "hinglish-25000",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 3000,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "25000"
+      ]
+    },
+    {
+      "id": "hinglish-age",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2700,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "72"
+      ]
+    },
+    {
+      "id": "hinglish-imphal",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2800,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "imphal"
+      ]
+    },
+    {
+      "id": "hinglish-husband",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 4700,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "rameshwar",
+        "prasad"
+      ]
+    },
+    {
+      "id": "hinglish-yes",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2300,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "haan",
+        "sahi"
+      ]
+    },
+    {
+      "id": "hinglish-name",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2400,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "rajesh",
+        "kumar"
+      ]
+    },
+    {
+      "id": "hinglish-withdraw",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2700,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "5000"
+      ]
+    },
+    {
+      "id": "hinglish-change",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2800,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "3000"
+      ]
+    },
+    {
+      "id": "hinglish-account",
+      "lang": "hinglish",
+      "config": "android hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 4100,
+      "wait_ms": 0,
+      "error": "error: recognizer error 13",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "123456789012"
+      ]
+    },
+    {
+      "id": "en-name",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "My name is Muhammad Asik.",
+      "ms": 1035,
+      "audio_ms": 2000,
+      "wait_ms": 1035,
+      "error": null,
+      "pass": false,
+      "wer": 0.4,
+      "missing": [
+        "ashik"
+      ]
+    },
+    {
+      "id": "en-withdraw",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "I want to withdraw 25,000 rupees.",
+      "ms": 1335,
+      "audio_ms": 3200,
+      "wait_ms": 1335,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-branch",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "My branch is Mangam.",
+      "ms": 922,
+      "audio_ms": 2600,
+      "wait_ms": 922,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-place",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "11th stretch of Ali",
+      "ms": 820,
+      "audio_ms": 2300,
+      "wait_ms": 820,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "tiruchirappalli"
+      ]
+    },
+    {
+      "id": "en-phone",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "My phone number is 99840123456.",
+      "ms": 1363,
+      "audio_ms": 3900,
+      "wait_ms": 1363,
+      "error": null,
+      "pass": true,
+      "wer": 0.2,
+      "missing": []
+    },
+    {
+      "id": "en-dob",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "My date of birth is 14th March 1958.",
+      "ms": 1281,
+      "audio_ms": 3200,
+      "wait_ms": 1281,
+      "error": null,
+      "pass": true,
+      "wer": 0.125,
+      "missing": []
+    },
+    {
+      "id": "en-ifsc",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 7600,
+      "wait_ms": 0,
+      "error": "genai_0: UNKNOWN",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "sbin0001234"
+      ]
+    },
+    {
+      "id": "en-change",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "Change the amount to 5,000.",
+      "ms": 974,
+      "audio_ms": 2400,
+      "wait_ms": 974,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-father",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "My father's name is Ramaswamy.",
+      "ms": 1111,
+      "audio_ms": 2800,
+      "wait_ms": 1111,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "en-yes",
+      "lang": "en",
+      "config": "aicore-advanced en-US",
+      "text": "Yes that is correct.",
+      "ms": 642,
+      "audio_ms": 1600,
+      "wait_ms": 642,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-sunita",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "मेरा नाम सुनीता देवी है",
+      "ms": 671,
+      "audio_ms": 2300,
+      "wait_ms": 671,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-25000",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "mujhe 25000 rupaya nikalna hai",
+      "ms": 1229,
+      "audio_ms": 3000,
+      "wait_ms": 1229,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-age",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "मेरी उम्र 72 साल है",
+      "ms": 1034,
+      "audio_ms": 2700,
+      "wait_ms": 1034,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-imphal",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "मेरा गांव इंफाल् के पास है",
+      "ms": 915,
+      "audio_ms": 2800,
+      "wait_ms": 915,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "hinglish-husband",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "mere pati ka naam Rameshwar Prasad",
+      "ms": 1252,
+      "audio_ms": 4700,
+      "wait_ms": 1252,
+      "error": null,
+      "pass": true,
+      "wer": 0.143,
+      "missing": []
+    },
+    {
+      "id": "hinglish-yes",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "हां सब सब सही है",
+      "ms": 757,
+      "audio_ms": 2300,
+      "wait_ms": 757,
+      "error": null,
+      "pass": true,
+      "wer": 0.25,
+      "missing": []
+    },
+    {
+      "id": "hinglish-name",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "मेरा नाम राजेश कुमार है।",
+      "ms": 865,
+      "audio_ms": 2400,
+      "wait_ms": 865,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-withdraw",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "mujhe 5000 rupaye nikalna hai",
+      "ms": 1026,
+      "audio_ms": 2700,
+      "wait_ms": 1026,
+      "error": null,
+      "pass": true,
+      "wer": 0.4,
+      "missing": []
+    },
+    {
+      "id": "hinglish-change",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "Amount change karo 3000 kar do",
+      "ms": 1035,
+      "audio_ms": 2800,
+      "wait_ms": 1035,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-account",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-US",
+      "text": "मेरा अकाउंट नंबर 123456789012 है",
+      "ms": 1552,
+      "audio_ms": 4100,
+      "wait_ms": 1552,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-name",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "My name is Muhammad Asik.",
+      "ms": 903,
+      "audio_ms": 2000,
+      "wait_ms": 903,
+      "error": null,
+      "pass": false,
+      "wer": 0.4,
+      "missing": [
+        "ashik"
+      ]
+    },
+    {
+      "id": "en-withdraw",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "I want to withdraw 25,000 rupees.",
+      "ms": 1371,
+      "audio_ms": 3200,
+      "wait_ms": 1371,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-branch",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "My branch is Mangam.",
+      "ms": 974,
+      "audio_ms": 2600,
+      "wait_ms": 974,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-place",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "11th stretch of Ali",
+      "ms": 920,
+      "audio_ms": 2300,
+      "wait_ms": 920,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "tiruchirappalli"
+      ]
+    },
+    {
+      "id": "en-phone",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "My phone number is 99840123456.",
+      "ms": 1635,
+      "audio_ms": 3900,
+      "wait_ms": 1635,
+      "error": null,
+      "pass": true,
+      "wer": 0.2,
+      "missing": []
+    },
+    {
+      "id": "en-dob",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "My date of birth is 14th March 1958.",
+      "ms": 1413,
+      "audio_ms": 3200,
+      "wait_ms": 1413,
+      "error": null,
+      "pass": true,
+      "wer": 0.125,
+      "missing": []
+    },
+    {
+      "id": "en-ifsc",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 7600,
+      "wait_ms": 0,
+      "error": "genai_0: UNKNOWN",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "sbin0001234"
+      ]
+    },
+    {
+      "id": "en-change",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "Change the amount to 5,000.",
+      "ms": 913,
+      "audio_ms": 2400,
+      "wait_ms": 913,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-father",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "My father's name is Ramaswamy.",
+      "ms": 961,
+      "audio_ms": 2800,
+      "wait_ms": 961,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "en-yes",
+      "lang": "en",
+      "config": "aicore-advanced en-IN",
+      "text": "Yes that is correct.",
+      "ms": 630,
+      "audio_ms": 1600,
+      "wait_ms": 630,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-sunita",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "मेरा नाम सुनीता देवी है",
+      "ms": 651,
+      "audio_ms": 2300,
+      "wait_ms": 651,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-25000",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "mujhe 25000 rupaya nikalna hai",
+      "ms": 1306,
+      "audio_ms": 3000,
+      "wait_ms": 1306,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-age",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "मेरी उम्र 72 साल है",
+      "ms": 1000,
+      "audio_ms": 2700,
+      "wait_ms": 1000,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-imphal",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "मेरा गांव इंफाल् के पास है",
+      "ms": 1015,
+      "audio_ms": 2800,
+      "wait_ms": 1015,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "hinglish-husband",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "mere pati ka naam Rameshwar Prasad",
+      "ms": 1213,
+      "audio_ms": 4700,
+      "wait_ms": 1213,
+      "error": null,
+      "pass": true,
+      "wer": 0.143,
+      "missing": []
+    },
+    {
+      "id": "hinglish-yes",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "हां सब सब सही है",
+      "ms": 678,
+      "audio_ms": 2300,
+      "wait_ms": 678,
+      "error": null,
+      "pass": true,
+      "wer": 0.25,
+      "missing": []
+    },
+    {
+      "id": "hinglish-name",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "मेरा नाम राजेश कुमार है।",
+      "ms": 716,
+      "audio_ms": 2400,
+      "wait_ms": 716,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-withdraw",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "mujhe 5000 rupaye nikalna hai",
+      "ms": 914,
+      "audio_ms": 2700,
+      "wait_ms": 914,
+      "error": null,
+      "pass": true,
+      "wer": 0.4,
+      "missing": []
+    },
+    {
+      "id": "hinglish-change",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "Amount change karo 3000 kar do",
+      "ms": 925,
+      "audio_ms": 2800,
+      "wait_ms": 925,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-account",
+      "lang": "hinglish",
+      "config": "aicore-advanced en-IN",
+      "text": "मेरा अकाउंट नंबर 123456789012 है",
+      "ms": 1601,
+      "audio_ms": 4100,
+      "wait_ms": 1601,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-name",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "माय नेम इज मोहम्मद आशिक",
+      "ms": 851,
+      "audio_ms": 2000,
+      "wait_ms": 851,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "mohamed",
+        "ashik"
+      ]
+    },
+    {
+      "id": "en-withdraw",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "आई वांट टू वेट अ 25000 रुपीस",
+      "ms": 1322,
+      "audio_ms": 3200,
+      "wait_ms": 1322,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "withdraw"
+      ]
+    },
+    {
+      "id": "en-branch",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "माय ब्रांच इज मंगाम",
+      "ms": 917,
+      "audio_ms": 2600,
+      "wait_ms": 917,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "mangam"
+      ]
+    },
+    {
+      "id": "en-place",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "11th टचरा पाली",
+      "ms": 883,
+      "audio_ms": 2300,
+      "wait_ms": 883,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "tiruchirappalli"
+      ]
+    },
+    {
+      "id": "en-phone",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "माय फोन नंबर इज 99840123456",
+      "ms": 1647,
+      "audio_ms": 3900,
+      "wait_ms": 1647,
+      "error": null,
+      "pass": true,
+      "wer": 1.0,
+      "missing": []
+    },
+    {
+      "id": "en-dob",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "my date of birth is 14th march 1958",
+      "ms": 1400,
+      "audio_ms": 3200,
+      "wait_ms": 1400,
+      "error": null,
+      "pass": true,
+      "wer": 0.125,
+      "missing": []
+    },
+    {
+      "id": "en-ifsc",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 7600,
+      "wait_ms": 0,
+      "error": "genai_0: UNKNOWN",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "sbin0001234"
+      ]
+    },
+    {
+      "id": "en-change",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "चेंज द अमाउंट टू 5000",
+      "ms": 1005,
+      "audio_ms": 2400,
+      "wait_ms": 1005,
+      "error": null,
+      "pass": false,
+      "wer": 0.8,
+      "missing": [
+        "amount"
+      ]
+    },
+    {
+      "id": "en-father",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "माई फादरस नेम इज रामस्वामी",
+      "ms": 920,
+      "audio_ms": 2800,
+      "wait_ms": 920,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "ramasamy"
+      ]
+    },
+    {
+      "id": "en-yes",
+      "lang": "en",
+      "config": "aicore-advanced hi-IN",
+      "text": "यस दैट इज करेक्ट",
+      "ms": 584,
+      "audio_ms": 1600,
+      "wait_ms": 584,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "yes",
+        "correct"
+      ]
+    },
+    {
+      "id": "hinglish-sunita",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "मेरा नाम सुनीता देवी है",
+      "ms": 614,
+      "audio_ms": 2300,
+      "wait_ms": 614,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-25000",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "मुझे 25000 रुपया निकलना है",
+      "ms": 934,
+      "audio_ms": 3000,
+      "wait_ms": 934,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-age",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "मेरी उम्र 72 साल है",
+      "ms": 737,
+      "audio_ms": 2700,
+      "wait_ms": 737,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-imphal",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "मेरा गांव इंफाल् के पास है",
+      "ms": 782,
+      "audio_ms": 2800,
+      "wait_ms": 782,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "hinglish-husband",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "मेरे पति का नाम रमेशवर प्रसाद",
+      "ms": 1084,
+      "audio_ms": 4700,
+      "wait_ms": 1084,
+      "error": null,
+      "pass": false,
+      "wer": 0.286,
+      "missing": [
+        "rameshwar"
+      ]
+    },
+    {
+      "id": "hinglish-yes",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "हां सब सब सही है",
+      "ms": 691,
+      "audio_ms": 2300,
+      "wait_ms": 691,
+      "error": null,
+      "pass": true,
+      "wer": 0.25,
+      "missing": []
+    },
+    {
+      "id": "hinglish-name",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "मेरा नाम राजेश कुमार है",
+      "ms": 599,
+      "audio_ms": 2400,
+      "wait_ms": 599,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-withdraw",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "मुझे ₹5000 निकलना है",
+      "ms": 825,
+      "audio_ms": 2700,
+      "wait_ms": 825,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-change",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "अमाउंट चेंज करो 3000 कर दो",
+      "ms": 1139,
+      "audio_ms": 2800,
+      "wait_ms": 1139,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-account",
+      "lang": "hinglish",
+      "config": "aicore-advanced hi-IN",
+      "text": "मेरा अकाउंट नंबर 123456789012 है",
+      "ms": 1476,
+      "audio_ms": 4100,
+      "wait_ms": 1476,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-name",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "My name is Muhammad Ashik.",
+      "ms": 353,
+      "audio_ms": 2000,
+      "wait_ms": 353,
+      "error": null,
+      "pass": true,
+      "wer": 0.2,
+      "missing": []
+    },
+    {
+      "id": "en-withdraw",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "I want to withdrawal 25,000 rupees.",
+      "ms": 391,
+      "audio_ms": 3200,
+      "wait_ms": 391,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "en-branch",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "My branches mangam.",
+      "ms": 344,
+      "audio_ms": 2600,
+      "wait_ms": 344,
+      "error": null,
+      "pass": true,
+      "wer": 0.5,
+      "missing": []
+    },
+    {
+      "id": "en-place",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "113 Chapali.",
+      "ms": 319,
+      "audio_ms": 2300,
+      "wait_ms": 319,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "tiruchirappalli"
+      ]
+    },
+    {
+      "id": "en-phone",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "My phone number is 9840-12-3456.",
+      "ms": 327,
+      "audio_ms": 3900,
+      "wait_ms": 327,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-dob",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "My dad's birthday is 14th March 1958.",
+      "ms": 381,
+      "audio_ms": 3200,
+      "wait_ms": 381,
+      "error": null,
+      "pass": true,
+      "wer": 0.5,
+      "missing": []
+    },
+    {
+      "id": "en-ifsc",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 7600,
+      "wait_ms": 0,
+      "error": "genai_0: UNKNOWN",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "sbin0001234"
+      ]
+    },
+    {
+      "id": "en-change",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "Change the amount to 5,000.",
+      "ms": 327,
+      "audio_ms": 2400,
+      "wait_ms": 327,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "en-father",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "My father's name is ramasami.",
+      "ms": 365,
+      "audio_ms": 2800,
+      "wait_ms": 365,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "en-yes",
+      "lang": "en",
+      "config": "aicore-basic en-US",
+      "text": "Yes, that is correct.",
+      "ms": 277,
+      "audio_ms": 1600,
+      "wait_ms": 277,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-sunita",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "Meranam Sunita de.",
+      "ms": 315,
+      "audio_ms": 2300,
+      "wait_ms": 315,
+      "error": null,
+      "pass": false,
+      "wer": 0.8,
+      "missing": [
+        "devi"
+      ]
+    },
+    {
+      "id": "hinglish-25000",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "Moji pachita.",
+      "ms": 340,
+      "audio_ms": 3000,
+      "wait_ms": 340,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "25000"
+      ]
+    },
+    {
+      "id": "hinglish-age",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2700,
+      "wait_ms": 0,
+      "error": "error: Timed out waiting for 30000 ms",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "72"
+      ]
+    },
+    {
+      "id": "hinglish-imphal",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "Marigon info que?",
+      "ms": 279,
+      "audio_ms": 2800,
+      "wait_ms": 279,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "imphal"
+      ]
+    },
+    {
+      "id": "hinglish-husband",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "Mary Patricanam rameshwarzata.",
+      "ms": 308,
+      "audio_ms": 4700,
+      "wait_ms": 308,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "prasad"
+      ]
+    },
+    {
+      "id": "hinglish-yes",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 2300,
+      "wait_ms": 0,
+      "error": "genai_0: Speech recognition engine is closed due to internal error: ERROR_TYPE_NO_SPEECH_DETECTED",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "haan",
+        "sahi"
+      ]
+    },
+    {
+      "id": "hinglish-name",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "Metronome Rajesh Kumar.",
+      "ms": 238,
+      "audio_ms": 2400,
+      "wait_ms": 238,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-withdraw",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "Mojave 5000, rupiah.",
+      "ms": 246,
+      "audio_ms": 2700,
+      "wait_ms": 246,
+      "error": null,
+      "pass": true,
+      "wer": 0.8,
+      "missing": []
+    },
+    {
+      "id": "hinglish-change",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "I'm going to change color 3000.",
+      "ms": 380,
+      "audio_ms": 2800,
+      "wait_ms": 380,
+      "error": null,
+      "pass": true,
+      "wer": 1.167,
+      "missing": []
+    },
+    {
+      "id": "hinglish-account",
+      "lang": "hinglish",
+      "config": "aicore-basic en-US",
+      "text": "Miracle number 1234-5678-90128.",
+      "ms": 343,
+      "audio_ms": 4100,
+      "wait_ms": 343,
+      "error": null,
+      "pass": true,
+      "wer": 0.8,
+      "missing": []
+    },
+    {
+      "id": "en-name",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "एमवाई नेम आईएस मोहम्मद आशिक",
+      "ms": 282,
+      "audio_ms": 2000,
+      "wait_ms": 282,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "mohamed",
+        "ashik"
+      ]
+    },
+    {
+      "id": "en-withdraw",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "ई वांट तो विदड्रॉ 25000 रूपीस",
+      "ms": 297,
+      "audio_ms": 3200,
+      "wait_ms": 297,
+      "error": null,
+      "pass": false,
+      "wer": 0.833,
+      "missing": [
+        "withdraw"
+      ]
+    },
+    {
+      "id": "en-branch",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "एमवाई ब्रांचेस मंगम",
+      "ms": 243,
+      "audio_ms": 2600,
+      "wait_ms": 243,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "mangam"
+      ]
+    },
+    {
+      "id": "en-place",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "11 तिरुचिरैपपल्ली?",
+      "ms": 3035,
+      "audio_ms": 2300,
+      "wait_ms": 3035,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "tiruchirappalli"
+      ]
+    },
+    {
+      "id": "en-phone",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "एमवाई फोन नंबर आईएस 9840 123456",
+      "ms": 264,
+      "audio_ms": 3900,
+      "wait_ms": 264,
+      "error": null,
+      "pass": true,
+      "wer": 0.8,
+      "missing": []
+    },
+    {
+      "id": "en-dob",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "एमवाई डेट आफ बर्थ आईएस 14थ मार्च 1958",
+      "ms": 199,
+      "audio_ms": 3200,
+      "wait_ms": 199,
+      "error": null,
+      "pass": false,
+      "wer": 0.875,
+      "missing": [
+        "march"
+      ]
+    },
+    {
+      "id": "en-ifsc",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "",
+      "ms": 0,
+      "audio_ms": 7600,
+      "wait_ms": 0,
+      "error": "genai_0: UNKNOWN",
+      "pass": false,
+      "wer": null,
+      "missing": [
+        "sbin0001234"
+      ]
+    },
+    {
+      "id": "en-change",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "चेंज थे एमाउंट तो 5000।",
+      "ms": 172,
+      "audio_ms": 2400,
+      "wait_ms": 172,
+      "error": null,
+      "pass": false,
+      "wer": 0.8,
+      "missing": [
+        "amount"
+      ]
+    },
+    {
+      "id": "en-father",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "एमवाई फादर'स नेम आईएस रामास्वामी",
+      "ms": 347,
+      "audio_ms": 2800,
+      "wait_ms": 347,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "ramasamy"
+      ]
+    },
+    {
+      "id": "en-yes",
+      "lang": "en",
+      "config": "aicore-basic hi-IN",
+      "text": "येस ठाट, आईएस करेक्ट",
+      "ms": 225,
+      "audio_ms": 1600,
+      "wait_ms": 225,
+      "error": null,
+      "pass": false,
+      "wer": 1.0,
+      "missing": [
+        "yes",
+        "correct"
+      ]
+    },
+    {
+      "id": "hinglish-sunita",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "मेरा नाम सुनीता देवी है।",
+      "ms": 324,
+      "audio_ms": 2300,
+      "wait_ms": 324,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-25000",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "मुझे 25000 निकलना है।",
+      "ms": 280,
+      "audio_ms": 3000,
+      "wait_ms": 280,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-age",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "मेरी उम्र बहादुर सल है।",
+      "ms": 342,
+      "audio_ms": 2700,
+      "wait_ms": 342,
+      "error": null,
+      "pass": false,
+      "wer": 0.4,
+      "missing": [
+        "72"
+      ]
+    },
+    {
+      "id": "hinglish-imphal",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "मेरा गांव इंफाल के पास है।",
+      "ms": 236,
+      "audio_ms": 2800,
+      "wait_ms": 236,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "hinglish-husband",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "मेरे पति का नाम रामेश्वर प्रसाद।",
+      "ms": 326,
+      "audio_ms": 4700,
+      "wait_ms": 326,
+      "error": null,
+      "pass": true,
+      "wer": 0.143,
+      "missing": []
+    },
+    {
+      "id": "hinglish-yes",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "हां सब सब सही है।",
+      "ms": 160,
+      "audio_ms": 2300,
+      "wait_ms": 160,
+      "error": null,
+      "pass": true,
+      "wer": 0.25,
+      "missing": []
+    },
+    {
+      "id": "hinglish-name",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "मेरा नाम राजेश कुमार है।",
+      "ms": 149,
+      "audio_ms": 2400,
+      "wait_ms": 149,
+      "error": null,
+      "pass": true,
+      "wer": 0.0,
+      "missing": []
+    },
+    {
+      "id": "hinglish-withdraw",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "मुझे 5000 निकलना है।",
+      "ms": 157,
+      "audio_ms": 2700,
+      "wait_ms": 157,
+      "error": null,
+      "pass": true,
+      "wer": 0.6,
+      "missing": []
+    },
+    {
+      "id": "hinglish-change",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "एमाउंट चेंज करो 3000 कर दो।",
+      "ms": 214,
+      "audio_ms": 2800,
+      "wait_ms": 214,
+      "error": null,
+      "pass": true,
+      "wer": 0.167,
+      "missing": []
+    },
+    {
+      "id": "hinglish-account",
+      "lang": "hinglish",
+      "config": "aicore-basic hi-IN",
+      "text": "मेरा अकाउंट नंबर 12345678901 तो है।",
+      "ms": 259,
+      "audio_ms": 4100,
+      "wait_ms": 259,
+      "error": null,
+      "pass": false,
+      "wer": 0.4,
+      "missing": [
+        "123456789012"
+      ]
+    }
+  ]
+}
