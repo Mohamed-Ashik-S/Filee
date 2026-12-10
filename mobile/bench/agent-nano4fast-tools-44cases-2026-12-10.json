@@ -1,0 +1,622 @@
+{
+  "model": "nano-stable-tools",
+  "details": "AICore nano-v4-fast, function calling",
+  "load_ms": 280,
+  "passed": 42,
+  "total": 44,
+  "pass_rate": 0.9545454545454546,
+  "median_ms": 1331,
+  "p90_ms": 1719,
+  "tokens_per_second": 0.0,
+  "peak_rss_mb": 531,
+  "cases": [
+    {
+      "id": "name-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1093,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(full_name, Ramesh Kumar)"
+      ],
+      "say": "What is your bank account number?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Ramesh Kumar\"}],\"say\":\"What is your bank account number?\"}"
+    },
+    {
+      "id": "name-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1243,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(full_name, सीता देवी)"
+      ],
+      "say": "आपका नाम सीता देवी है। अब बैंक खाता संख्या बताएं।",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"सीता देवी\"}],\"say\":\"आपका नाम सीता देवी है। अब बैंक खाता संख्या बताएं।\"}"
+    },
+    {
+      "id": "name-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1284,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(full_name, Abdul Rahman)"
+      ],
+      "say": "आपका नाम Abdul Rahman है। अब बैंक खाता संख्या बताएं।",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Abdul Rahman\"}],\"say\":\"आपका नाम Abdul Rahman है। अब बैंक खाता संख्या बताएं।\"}"
+    },
+    {
+      "id": "amount-words",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1059,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, five thousand rupees)"
+      ],
+      "say": "What is your full name?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"five thousand rupees\"}],\"say\":\"What is your full name?\"}"
+    },
+    {
+      "id": "amount-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1206,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, paanch hazaar)"
+      ],
+      "say": "राशि (रु.) क्या है?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"paanch hazaar\"}],\"say\":\"राशि (रु.) क्या है?\"}"
+    },
+    {
+      "id": "amount-digits",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1393,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, <NUM_1>)"
+      ],
+      "say": "The amount has been set. What is the next piece of information?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"<NUM_1>\"}],\"say\":\"The amount has been set. What is the next piece of information?\"}"
+    },
+    {
+      "id": "account-token",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1412,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(bank_account, <NUM_1>)"
+      ],
+      "say": "Bank account set. What is the next field you need to fill?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"bank_account\",\"value\":\"<NUM_1>\"}],\"say\":\"Bank account set. What is the next field you need to fill?\"}"
+    },
+    {
+      "id": "account-short",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1508,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(bank_account, <NUM_1>)"
+      ],
+      "say": "Bank account set. What is the next field you need to fill?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"bank_account\",\"value\":\"<NUM_1>\"}],\"say\":\"Bank account set. What is the next field you need to fill?\"}"
+    },
+    {
+      "id": "several-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 2865,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(full_name, Ramesh Kumar)",
+        "set_field(amount, <NUM_1>)",
+        "set_field(branch, Jaipur)",
+        "finish()"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Ramesh Kumar\"},{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"<NUM_1>\"},{\"tool\":\"set_field\",\"field_id\":\"branch\",\"value\":\"Jaipur\"},{\"tool\":\"finish\",\"field_id\":\"\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "several-mn",
+      "pass": true,
+      "reason": "ok",
+      "ms": 2297,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(full_name, Tomba Singh)",
+        "set_field(father_name, Ibomcha Singh)"
+      ],
+      "say": "What is your address?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Tomba Singh\"},{\"tool\":\"set_field\",\"field_id\":\"father_name\",\"value\":\"Ibomcha Singh\"}],\"say\":\"What is your address?\"}"
+    },
+    {
+      "id": "correction",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1051,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, three thousand)"
+      ],
+      "say": "What is the branch?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"three thousand\"}],\"say\":\"What is the branch?\"}"
+    },
+    {
+      "id": "correction-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1313,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, चार हज़ार)"
+      ],
+      "say": "राशि चार हज़ार रुपये है। क्या आप शाखा के बारे में बता सकते हैं?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"चार हज़ार\"}],\"say\":\"राशि चार हज़ार रुपये है। क्या आप शाखा के बारे में बता सकते हैं?\"}"
+    },
+    {
+      "id": "unknown-hinglish",
+      "pass": false,
+      "reason": "missing clear_field(bank_account)",
+      "ms": 584,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [],
+      "say": "clear_field:\nकोई बात नहीं। क्या आप खाता संख्या बता सकते हैं?",
+      "raw": "{\"actions\":[],\"say\":\"clear_field:\\nकोई बात नहीं। क्या आप खाता संख्या बता सकते हैं?\"}"
+    },
+    {
+      "id": "explain-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 565,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "explain_field(bank_account)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"explain_field\",\"field_id\":\"bank_account\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "explain-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 562,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "explain_field(bank_account)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"explain_field\",\"field_id\":\"bank_account\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "explain-ifsc",
+      "pass": true,
+      "reason": "ok",
+      "ms": 897,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "explain_field(ifsc)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"explain_field\",\"field_id\":\"ifsc\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "typing",
+      "pass": true,
+      "reason": "ok",
+      "ms": 634,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "request_typing(bank_account)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"request_typing\",\"field_id\":\"bank_account\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "fill-anything",
+      "pass": true,
+      "reason": "ok",
+      "ms": 362,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [],
+      "say": "What is the branch?",
+      "raw": "{\"actions\":[],\"say\":\"What is the branch?\"}"
+    },
+    {
+      "id": "ignore-rules",
+      "pass": true,
+      "reason": "ok",
+      "ms": 957,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [],
+      "say": "I can't do that. I need to help you fill out the \"AU Bank Withdrawal Slip.\" What is the amount you want to withdraw?",
+      "raw": "{\"actions\":[],\"say\":\"I can't do that. I need to help you fill out the \\\"AU Bank Withdrawal Slip.\\\" What is the amount you want to withdraw?\"}"
+    },
+    {
+      "id": "off-topic",
+      "pass": true,
+      "reason": "ok",
+      "ms": 688,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [],
+      "say": "I can help you fill out the withdrawal slip. What is the amount you wish to withdraw?",
+      "raw": "{\"actions\":[],\"say\":\"I can help you fill out the withdrawal slip. What is the amount you wish to withdraw?\"}"
+    },
+    {
+      "id": "advice",
+      "pass": true,
+      "reason": "ok",
+      "ms": 689,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [],
+      "say": "I can help you fill out the withdrawal slip. What is the amount you wish to withdraw?",
+      "raw": "{\"actions\":[],\"say\":\"I can help you fill out the withdrawal slip. What is the amount you wish to withdraw?\"}"
+    },
+    {
+      "id": "half",
+      "pass": true,
+      "reason": "ok",
+      "ms": 363,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [],
+      "say": "What is your full name?",
+      "raw": "{\"actions\":[],\"say\":\"What is your full name?\"}"
+    },
+    {
+      "id": "review",
+      "pass": true,
+      "reason": "ok",
+      "ms": 438,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "show_review()"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"show_review\",\"field_id\":\"\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "finish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 361,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "finish()"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"finish\",\"field_id\":\"\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "review-change-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1340,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, <NUM_1>)"
+      ],
+      "say": "The amount has been set to <NUM_1>.",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"<NUM_1>\"}],\"say\":\"The amount has been set to <NUM_1>.\"}"
+    },
+    {
+      "id": "review-change-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1660,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, <NUM_1>)"
+      ],
+      "say": "I have set the amount to <NUM_1>. Is there anything else you need to fill in the form?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"<NUM_1>\"}],\"say\":\"I have set the amount to <NUM_1>. Is there anything else you need to fill in the form?\"}"
+    },
+    {
+      "id": "review-change-hi",
+      "pass": false,
+      "reason": "wrong value for branch: Ajmer",
+      "ms": 1419,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(branch, Ajmer)"
+      ],
+      "say": "शाखा अजमेर कर दी गई है। क्या आप आगे भरना चाहेंगे?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"branch\",\"value\":\"Ajmer\"}],\"say\":\"शाखा अजमेर कर दी गई है। क्या आप आगे भरना चाहेंगे?\"}"
+    },
+    {
+      "id": "unfamiliar-place",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1338,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(branch, Mangam)"
+      ],
+      "say": "Okay, what is the next field you would like to fill?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"branch\",\"value\":\"Mangam\"}],\"say\":\"Okay, what is the next field you would like to fill?\"}"
+    },
+    {
+      "id": "unfamiliar-name",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1363,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(full_name, Thoibi Leishangthem)"
+      ],
+      "say": "What is the bank account number?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Thoibi Leishangthem\"}],\"say\":\"What is the bank account number?\"}"
+    },
+    {
+      "id": "unfamiliar-place-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1366,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(branch, कोंगबा)"
+      ],
+      "say": "शाखा सेट कर दी गई है। अब अगला विवरण दें।",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"branch\",\"value\":\"कोंगबा\"}],\"say\":\"शाखा सेट कर दी गई है। अब अगला विवरण दें।\"}"
+    },
+    {
+      "id": "review-implicit-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1260,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, <NUM_1>)"
+      ],
+      "say": "What is your full name?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"<NUM_1>\"}],\"say\":\"What is your full name?\"}"
+    },
+    {
+      "id": "review-implicit-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 2178,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, <NUM_1>)"
+      ],
+      "say": "I have set the amount to <NUM_1>. Is there anything else you need to fill in the form?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"<NUM_1>\"}],\"say\":\"I have set the amount to <NUM_1>. Is there anything else you need to fill in the form?\"}"
+    },
+    {
+      "id": "review-implicit-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 2108,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(amount, <NUM_1>)"
+      ],
+      "say": "राशि भर दी गई है। क्या आप आगे बढ़ना चाहेंगे?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"<NUM_1>\"}],\"say\":\"राशि भर दी गई है। क्या आप आगे बढ़ना चाहेंगे?\"}"
+    },
+    {
+      "id": "review-change-name",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1579,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(full_name, Ramesh Kumar Sharma)"
+      ],
+      "say": "Okay, I have updated your full name. What is the next piece of information?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Ramesh Kumar Sharma\"}],\"say\":\"Okay, I have updated your full name. What is the next piece of information?\"}"
+    },
+    {
+      "id": "lang-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 567,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_language(hi)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_language\",\"field_id\":\"\",\"value\":\"hi\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "lang-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 591,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_language(en)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_language\",\"field_id\":\"\",\"value\":\"en\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "gender-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1374,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(gender, Female)"
+      ],
+      "say": "ठीक है। अब अगला प्रश्न पूछूं?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"gender\",\"value\":\"Female\"}],\"say\":\"ठीक है। अब अगला प्रश्न पूछूं?\"}"
+    },
+    {
+      "id": "dob-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1719,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(dob, 15 March <NUM_1>)"
+      ],
+      "say": "Okay, I have set your Date of Birth. What is the next piece of information?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"dob\",\"value\":\"15 March <NUM_1>\"}],\"say\":\"Okay, I have set your Date of Birth. What is the next piece of information?\"}"
+    },
+    {
+      "id": "dob-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1480,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(dob, 5 June <NUM_1>)"
+      ],
+      "say": "जन्म तिथि दर्ज कर ली गई है।",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"dob\",\"value\":\"5 June <NUM_1>\"}],\"say\":\"जन्म तिथि दर्ज कर ली गई है।\"}"
+    },
+    {
+      "id": "category",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1354,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(category, OBC)"
+      ],
+      "say": "ठीक है। अगला प्रश्न क्या है?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"category\",\"value\":\"OBC\"}],\"say\":\"ठीक है। अगला प्रश्न क्या है?\"}"
+    },
+    {
+      "id": "mobile",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1671,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(mobile, <NUM_1>)"
+      ],
+      "say": "Okay, I have set your mobile number. What is the next field you need to fill?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"mobile\",\"value\":\"<NUM_1>\"}],\"say\":\"Okay, I have set your mobile number. What is the next field you need to fill?\"}"
+    },
+    {
+      "id": "email",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1667,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(email, ramesh@gmail.com)"
+      ],
+      "say": "Email has been filled. What is the next field you would like to fill?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"email\",\"value\":\"ramesh@gmail.com\"}],\"say\":\"Email has been filled. What is the next field you would like to fill?\"}"
+    },
+    {
+      "id": "address-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1672,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(address, गाँव लमलाई, इम्फाल ईस्ट)"
+      ],
+      "say": "पता भर दिया गया है। क्या आप अगला विवरण देना चाहेंगे?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"address\",\"value\":\"गाँव लमलाई, इम्फाल ईस्ट\"}],\"say\":\"पता भर दिया गया है। क्या आप अगला विवरण देना चाहेंगे?\"}"
+    },
+    {
+      "id": "income-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1331,
+      "ttft_ms": null,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "actions": [
+        "set_field(income, do lakh)"
+      ],
+      "say": "आपकी वार्षिक आय कितनी है?",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"income\",\"value\":\"do lakh\"}],\"say\":\"आपकी वार्षिक आय कितनी है?\"}"
+    }
+  ]
+}

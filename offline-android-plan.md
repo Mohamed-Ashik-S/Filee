@@ -5,7 +5,20 @@ Related: [core-idea.md](core-idea.md), [voice-agent.md](voice-agent.md), [build-
 
 **Stack (decided 10 Dec 2026):** Flutter app, llama.cpp for the on-device models (through Dart bindings, FFI). Code is in `mobile/`.
 
-**Status of the facts below:** model names, sizes and memory figures come from an AI-generated proposal and general knowledge. **None have been measured on a phone yet.** Phase 0 exists to verify them before we commit.
+**Agent model (decided 10 Dec 2026, from Phase 0 numbers):**
+- **On phones with Google AICore:** Gemini Nano, through the ML Kit GenAI Prompt API with function calling. Google ships and updates the model; the app has no model to download and needs no internet permission.
+- **On other phones:** a GGUF model through llama.cpp. Qwen3-4B for now.
+- Both run behind the same tools, checks and number masking.
+- **Rule:** use an AICore feature (agent, speech, voice, vision) only when it measures better than what we have, on the same tests.
+
+**Phase 0 results so far** (OnePlus 15R, 12 GB, Snapdragon SM8845, 34 test sentences in Hindi, English and Hinglish). The details are in `mobile/handoff.md` and `mobile/bench/`.
+
+| Agent | Correct tool calls | Median reply | Memory |
+|---|---|---|---|
+| Gemini Nano 4 Fast (AICore), function calling | 31/34 (91%) | 0.77 s | 0.5 GB |
+| Qwen3-4B Q4_K_M (llama.cpp, Vulkan) | 31/34 (91%) | 18.9 s (throttled, needs a rerun) | 3.8 GB |
+
+**Status of the other facts below:** the vision, speech and voice model names, sizes and memory figures come from an AI-generated proposal and general knowledge. They have not been measured yet.
 
 ## 1. Goal
 A single Android app that does everything Filee does, **with no internet after setup**: reads a photo of a form, talks with the user in Hindi, English and Hinglish, fills the form on the photo, and keeps every personal detail on the phone.
@@ -79,13 +92,17 @@ Flutter app (Dart; Android first, iPhone later from the same code)
 - Speech-to-text for Hindi, English and Hinglish; only the user's language loaded.
 - Roman-letter output where available, for writing names on English forms.
 - **Candidates:** Silero VAD; IndicConformer, Shruti, or a Hinglish-tuned Whisper, through sherpa-onnx or ONNX Runtime. Verify each exists in a phone-ready format and its licence.
+- **Also test:** AICore's GenAI speech recognition (Advanced mode). It supports Hindi `hi-IN`, in beta, but not `en-IN`.
 
 ### 5.5 Agent
 - Same tools as the web version (see [voice-agent.md](voice-agent.md) section 4a).
 - Output constrained by a grammar so every reply is either a valid tool call or a short spoken reply.
 - Small context: the skill summary, field status, the last few turns.
 - **Rules enforced by code, not by the model:** finish needs a confirmed review; saved details need a yes; numbers need a confirm.
-- **Candidates:** Qwen 3 to 4B or Gemma small models, 4-bit, through llama.cpp (Dart bindings), with a grammar (GBNF) for tool calls. Compare Hindi tool-calling quality in Phase 0.
+- **Chosen:**
+  - **AICore phones:** Gemini Nano with native function calling, through a small Kotlin bridge (`AiCoreBridge.kt`).
+  - **Other phones:** Qwen3-4B, 4-bit, through llama.cpp (`llamadart`), with JSON-schema constrained output. Gemma 3n is still to compare.
+- **AICore limits:** it only works while the app is on screen; there is a per-app battery quota; it is not available on phones with an unlocked bootloader; and its features vary by phone. Check what is available at start, and fall back to llama.cpp, then to the guided flow.
 
 ### 5.6 Voice out
 - Indian English and Hindi voices, streamed sentence by sentence.
@@ -133,7 +150,7 @@ Flutter app (Dart; Android first, iPhone later from the same code)
 ### Phase 0: Prove it (2 weeks)
 Small test app, no polish. Answer these with numbers:
 - [ ] Phone speech-to-text: accuracy on 40 recorded Hindi and Hinglish sentences vs Wispr Flow
-- [ ] Agent: correct tool calls on our 30 test sentences, and time per reply
+- [x] Agent: correct tool calls on our test sentences (34), and time per reply. Gemini Nano passes; llama.cpp needs a clean rerun.
 - [ ] Vision: field and position accuracy on 10 real blank forms, and time per form
 - [ ] Voice out: naturalness rated by 5 listeners
 - [ ] RAM, storage, battery and heat on a 12 GB and an 8 GB phone
@@ -180,6 +197,7 @@ Small test app, no polish. Answer these with numbers:
 | Risk | Mitigation |
 |---|---|
 | Small models too weak in Hindi | Phase 0 measures; online mode; Lite tier |
+| AICore missing, changed or out of quota | llama.cpp fallback, then the guided flow; check features at start |
 | Box positions poor | Known-form library first; answer-list fallback |
 | Too slow or too hot on phones | Smaller models; load per stage; Lite tier |
 | Large download | Wi-Fi setup; language packs on demand; Lite tier |

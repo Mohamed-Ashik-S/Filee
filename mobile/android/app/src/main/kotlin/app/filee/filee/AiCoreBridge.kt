@@ -6,15 +6,19 @@ import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.ExperimentalGenAiApi
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.FunctionArgValue
+import com.google.mlkit.genai.common.FunctionCall
 import com.google.mlkit.genai.common.GenAiException
+import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.Feature
+import com.google.mlkit.genai.prompt.FunctionCallPart
+import com.google.mlkit.genai.prompt.FunctionResponsePart
+import com.google.mlkit.genai.prompt.GenerateContentRequest
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.ModelPreference
 import com.google.mlkit.genai.prompt.ModelReleaseStage
 import com.google.mlkit.genai.prompt.SystemInstruction
-import com.google.mlkit.genai.prompt.TextPart
-import com.google.mlkit.genai.prompt.generateContentRequest
+import com.google.mlkit.genai.prompt.content
 import com.google.mlkit.genai.prompt.generationConfig
 import com.google.mlkit.genai.prompt.modelConfig
 import com.google.mlkit.genai.schema.tools.FunctionDeclaration
@@ -36,7 +40,8 @@ import kotlinx.coroutines.launch
  * Methods (all take "stage": "stable" or "preview"; preview + fast is Gemini Nano 4 Fast):
  *  - status   -> {status, model, features, tokenLimit}
  *  - download -> {status} after the download finishes (progress goes to logcat, tag FileeAiCore)
- *  - generate {system, user, temperature, topK, maxTokens, tools?} -> {text, calls, ms, promptTokens, outputTokens}
+ *  - generate {system, user, temperature, topK, maxTokens, tools?, maxRounds?}
+ *      -> {text, calls, rounds, ms, promptTokens, outputTokens}
  *    tools: [{name, description, params: {name: {type, description, enum?}}, required: [..]}]
  */
 @OptIn(ExperimentalGenAiApi::class)
@@ -117,30 +122,62 @@ class AiCoreBridge(messenger: BinaryMessenger) {
         }
     }
 
+    /**
+     * With tools, runs the function-calling loop: each call gets a "done" response and the model may call again
+     * (Nano makes about one call per turn, so a sentence with two fields needs two rounds). Stops when the model
+     * answers with text, repeats itself, or after maxRounds. The app still checks every value afterwards.
+     */
     private suspend fun generate(m: GenerativeModel, call: MethodCall): Map<String, Any?> {
-        val system = call.argument<String>("system") ?: ""
+        val system = SystemInstruction(call.argument<String>("system") ?: "")
         val user = call.argument<String>("user") ?: ""
-        val tools = call.argument<List<Map<String, Any?>>>("tools")?.map(::declaration)
-        val request = generateContentRequest(SystemInstruction(system), TextPart(user)) {
-            temperature = (call.argument<Double>("temperature") ?: 0.0).toFloat()
-            topK = call.argument<Int>("topK") ?: 1
-            seed = 1
-            maxOutputTokens = call.argument<Int>("maxTokens") ?: 200
-            if (!tools.isNullOrEmpty()) setTools(tools)
-        }
+        val tools = call.argument<List<Map<String, Any?>>>("tools")?.map(::declaration).orEmpty()
+        val maxRounds = if (tools.isEmpty()) 1 else (call.argument<Int>("maxRounds") ?: 1)
+        val history = mutableListOf(content(Content.Role.USER) { text(user) })
+        val calls = mutableListOf<FunctionCall>()
+        val seen = mutableSetOf<String>()
+        var text = ""
+        var finishReason: Int? = null
+        var promptTokens = 0
+        var outputTokens = 0
+        var rounds = 0
         val t = SystemClock.elapsedRealtime()
-        val response = m.generateContent(request)
-        val ms = SystemClock.elapsedRealtime() - t
-        val c = response.candidates.firstOrNull()
+        while (rounds < maxRounds) {
+            rounds++
+            val request = GenerateContentRequest.Builder(history.toList()).apply {
+                systemInstruction = system
+                temperature = (call.argument<Double>("temperature") ?: 0.0).toFloat()
+                topK = call.argument<Int>("topK") ?: 1
+                seed = 1
+                maxOutputTokens = call.argument<Int>("maxTokens") ?: 200
+                if (tools.isNotEmpty()) setTools(tools)
+            }.build()
+            val response = m.generateContent(request)
+            promptTokens += response.usageMetadata?.promptTokenCount ?: 0
+            outputTokens += response.usageMetadata?.candidatesTokenCount ?: 0
+            val c = response.candidates.firstOrNull()
+            finishReason = c?.finishReason
+            val fresh = c?.functionCalls.orEmpty().filter { seen.add("${it.name}${it.arguments.mapValues { (_, v) -> argText(v) }}") }
+            if (fresh.isEmpty()) {
+                text = c?.text ?: ""
+                break
+            }
+            calls += fresh
+            // Only filling fields continues the turn (a sentence may give several). Any other action ends it, so
+            // the model cannot run ahead, e.g. invent the value after asking the user to type it.
+            if (fresh.any { it.name != "set_field" }) break
+            history += content(Content.Role.MODEL) { fresh.forEach { addPart(FunctionCallPart(it)) } }
+            history += content(Content.Role.USER) {
+                fresh.forEach { addPart(FunctionResponsePart(it.id ?: it.name, it.name, mapOf("result" to "done"))) }
+            }
+        }
         return mapOf(
-            "text" to (c?.text ?: ""),
-            "calls" to (c?.functionCalls ?: emptyList()).map { fc ->
-                mapOf("name" to fc.name, "args" to fc.arguments.mapValues { (_, v) -> argText(v) })
-            },
-            "finishReason" to c?.finishReason,
-            "ms" to ms,
-            "promptTokens" to response.usageMetadata?.promptTokenCount,
-            "outputTokens" to response.usageMetadata?.candidatesTokenCount,
+            "text" to text,
+            "calls" to calls.map { fc -> mapOf("name" to fc.name, "args" to fc.arguments.mapValues { (_, v) -> argText(v) }) },
+            "finishReason" to finishReason,
+            "rounds" to rounds,
+            "ms" to (SystemClock.elapsedRealtime() - t),
+            "promptTokens" to promptTokens,
+            "outputTokens" to outputTokens,
         )
     }
 

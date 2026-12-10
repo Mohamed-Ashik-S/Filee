@@ -4,17 +4,50 @@ _10 Dec 2026. The stack changed from Kotlin to **Flutter + llama.cpp**. This rep
 ## Where things stand
 - **Branch:** `android-offline`. The Flutter app is in `mobile/`.
 - **Old Kotlin app:** it's in `../android/`, in commit `12b1d38`. It is superseded, and the user decides whether to delete it.
-- **Plan:** [../offline-android-plan.md](../offline-android-plan.md), now saying Flutter + llama.cpp. Phase 1 (core app) works without AI. **Phase 0** (measuring models on the phone) has started: the agent bench runs, and Qwen3-4B has one result (below).
+- **Plan:** [../offline-android-plan.md](../offline-android-plan.md). It records the agent decision: Gemini Nano through AICore where available, llama.cpp elsewhere.
+- **Now:**
+  - The fill screen talks to **Gemini Nano** on the user's phone; see "The agent in the app" below.
+  - Without AICore, the app uses the guided flow (fixed questions).
+  - The user tried it by voice on 10 Dec. Speed: "great".
 
 **Verified** (Flutter 3.50.2, Dart 3.14):
-- `dart test` in `packages/filee_engine`: all 37 tests pass (30 engine + 7 agent).
+- `dart test` in `packages/filee_engine`: all 43 tests pass.
+- `flutter test`: all 5 app tests pass. Two use a fake agent: one sentence filling two fields, and changes at the review.
 - `flutter analyze`: no issues, for the app and the engine.
 - `assets/forms/` is byte-identical to `public/forms`.
 
 **Also verified** (10 Dec, on the user's machine, Flutter installed at `C:\dev\flutter`; Smart App Control turned off by the user):
-- `flutter test`: all 3 app tests pass.
 - `flutter build apk --debug` builds.
 - The app is installed on the user's phone and the user tried it: it works. The phone is a OnePlus 15R (CPH2767): Snapdragon SM8845, 12 GB RAM, Android 17 / API 37, adb serial `3C15CJ00RGC00000`.
+
+## The agent in the app (10 Dec)
+- **Code**:
+  - `lib/agent/form_agent.dart`: `FormAgent`, and `NanoAgent`, which is the bridge to AICore (function calling, up to 4 rounds per sentence).
+  - `FileeState.answer()` in `lib/app_state.dart`.
+  - `Session.applyAgent()` in the engine.
+  - `FILEE_AGENT` lines in logcat show each exchange, with numbers masked.
+- **Routing**:
+  - Free speech at an Ask or Review turn goes to the agent.
+  - Commands (repeat, back, skip, yes...) and the yes / no to a read-back always go to code.
+  - If the agent throws an error, the guided flow takes the answer.
+- **Rules kept, and tested**:
+  - Numbers are masked before the model sees them.
+  - Every value is checked by `validateAnswer`.
+  - Each number the agent fills is read back for a yes, one after another.
+  - The next question is the first open field.
+  - Finishing needs the review.
+- **At the review**:
+  - "change X" with no value: code opens that question.
+  - A number but no change: one retry with the hint that it is a change.
+  - If the agent does nothing, its words are not relayed, because a "yes" at the review finishes the form. The review shows again with the change hint.
+- **Help on a field without help text:** the app asks Nano for one or two sentences about that field. Nano sees only the field, never an answer.
+- **Spoken replies:** the app speaks its own messages. The model's text is spoken only when it took no action, for example an off-topic answer, with number tokens put back.
+- **Latest bench, 44 cases** (`bench/agent-nano4fast-tools-44cases-2026-12-10.json`): **42/44, median 1.33 s, p90 1.72 s.**
+  - `unknown-hinglish` fails: Nano says the right thing but does not mark the field.
+  - `review-change-hi` fails: Nano wrote "Ajmer" in English letters, while the test wants Devanagari.
+- **Still weak**:
+  - Hinglish corrections at the review without the word "change". These are safe: the user gets the change hint.
+  - The phone's speech-to-text sometimes mishears place names ("amati Nagar").
 
 ## Phase 0: agent bench (llama.cpp through `llamadart` 0.26.2)
 - **Engine side**:
@@ -140,22 +173,23 @@ cd packages/filee_engine && dart test          # engine
   - PDF export (paint the same `layoutAnswers()` ops);
   - saved details (flutter_secure_storage / Keystore) and service-centre mode;
   - the model manager;
-  - the agent inside the fill screen (Phase 2), and the speech models;
+  - the llama.cpp agent for phones without AICore, and the speech models;
   - reading new forms from a photo (Phase 3).
 
 ## Next steps
-1. **Phase 0, continued:**
-   - Fix Nano's "several fields in one sentence" problem: change the prompt, or add a second call when the sentence has more fields. Then rerun the tools mode.
-   - Connect Nano with function calling to the real fill screen, through `Session`.
-   - Try AICore's GenAI speech recognition. Hindi `hi-IN` is in beta, and SM8845 is on Google's list. `en-IN` is not supported.
+1. **Rule from the user:** use an AICore feature only when it measures better than what we have, on the same tests.
+2. **Phase 0, continued:**
+   - Try AICore's GenAI speech recognition and compare it with the current speech-to-text. Hindi `hi-IN` is in beta, and SM8845 is on Google's list. `en-IN` is not supported.
    - For the fallback: rerun Qwen with the screen on, once with the GPU and once with the CPU, and run Gemma 3n E4B.
    - Go / no-go: at least 90% correct and about 3 s per reply. Nano with tools already meets it.
-2. **Phase 1:**
+3. **Phase 1:**
    - PDF export;
    - sample-form pictures;
    - saved details;
    - the model manager shell (download, checksum, load and unload by stage, Wi-Fi only).
-3. **Phase 2:** connect the agent's tools to `Session`; the binding is decided: `llamadart`, with JSON-schema output instead of hand-written GBNF.
+4. **Phase 2:**
+   - A llama.cpp `FormAgent` for phones without AICore. It can reuse `agentReplySchema` and the same `Session.applyAgent`.
+   - Voice turn-taking: end-of-speech detection and interruption.
 
 ## Browser preview
 - URL: https://claude.ai/artifact/VGPHV9Zc4pGcxpwr7bMUVJ (slug `e4e5c5ad-31ed-476d-997a-dce117789475`).

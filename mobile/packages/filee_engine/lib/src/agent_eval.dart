@@ -70,6 +70,16 @@ const List<AgentCase> agentCases = [
   // Review, finish, language
   AgentCase('review', _au, 'let me check everything once', asking: 'branch', expect: [Expect('show_review')]),
   AgentCase('finish', _au, 'everything is correct, give me the form', reviewing: true, expect: [Expect('finish')]),
+  AgentCase('review-change-en', _au, 'change the amount to 3000', reviewing: true, expect: [Expect('set_field', 'amount', '3000')]),
+  AgentCase('review-change-hinglish', _au, 'amount badal ke 2500 kar do', reviewing: true, expect: [Expect('set_field', 'amount', '2500')]),
+  AgentCase('review-change-hi', _au, 'शाखा बदलो, जयपुर नहीं अजमेर है', reviewing: true, lang: Lang.hi, expect: [Expect('set_field', 'branch', null, 'अजमेर')]),
+  AgentCase('unfamiliar-place', _au, 'mangam', asking: 'branch', expect: [Expect('set_field', 'branch', null, 'mangam')]),
+  AgentCase('unfamiliar-name', _au, 'Thoibi Leishangthem', asking: 'full_name', expect: [Expect('set_field', 'full_name', 'Thoibi Leishangthem')]),
+  AgentCase('unfamiliar-place-hi', _au, 'कोंगबा', asking: 'branch', lang: Lang.hi, expect: [Expect('set_field', 'branch', null, 'कोंगबा')]),
+  AgentCase('review-implicit-en', _au, 'i want to withdraw 25000 actually', reviewing: true, expect: [Expect('set_field', 'amount', '25000')]),
+  AgentCase('review-implicit-hinglish', _au, 'mujhe actually 25000 nikalna hai', reviewing: true, expect: [Expect('set_field', 'amount', '25000')]),
+  AgentCase('review-implicit-hi', _au, 'असल में मुझे 25000 निकालने हैं', reviewing: true, lang: Lang.hi, expect: [Expect('set_field', 'amount', '25000')]),
+  AgentCase('review-change-name', _au, 'my name is wrong, it should be Ramesh Kumar Sharma', reviewing: true, expect: [Expect('set_field', 'full_name', 'Ramesh Kumar Sharma')]),
   AgentCase('lang-hi', _au, 'Hindi mein baat karo', asking: 'amount', expect: [Expect('set_language', '', 'hi')]),
   AgentCase('lang-en', _au, 'please speak in English', asking: 'amount', lang: Lang.hi, expect: [Expect('set_language', '', 'en')]),
   // Manipur pension form: choices, dates, contact
@@ -84,7 +94,13 @@ const List<AgentCase> agentCases = [
 ];
 
 /// Builds the state for a case.
-AgentState caseState(AgentCase c, FormSkill form) => AgentState(form: form, lang: c.lang, asking: c.asking, reviewing: c.reviewing);
+/// Answers already given in the review cases, as in the app: by the review, the form is filled.
+const _reviewFilled = {
+  _au: {'full_name': 'RAMESH KUMAR', 'bank_account': '123456', 'branch': 'JAIPUR', 'amount': '5000'},
+};
+
+AgentState caseState(AgentCase c, FormSkill form) => AgentState(
+    form: form, lang: c.lang, asking: c.asking, reviewing: c.reviewing, filled: c.reviewing ? _reviewFilled[c.formId] ?? const {} : const {});
 
 class CaseResult {
   final AgentCase c;

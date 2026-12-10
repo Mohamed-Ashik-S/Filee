@@ -10,7 +10,9 @@ const _bench = String.fromEnvironment('FILEE_BENCH');
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(FileeApp(state: FileeState()..load()));
+  final state = FileeState()..load();
+  state.findAgent(); // Gemini Nano through AICore if this phone has it; the guided flow works meanwhile
+  runApp(FileeApp(state: state));
 }
 
 class FileeApp extends StatefulWidget {

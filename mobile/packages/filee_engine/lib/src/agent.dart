@@ -118,6 +118,8 @@ String agentSystemPrompt(AgentState s, {bool toolCalling = false}) {
       for (final e in agentTools.entries) '- ${e.key}: ${e.value}',
     ],
     'Rules:',
+    '- A short reply to the question being asked is its answer, even an unfamiliar name or place '
+        '(e.g. asked the branch, "Mangam" -> set_field branch "Mangam"). The app checks it.',
     '- Use only values the user said. Never guess or make up a value. If asked to fill anything or invent, refuse and use no action.',
     '- Numbers appear as tokens like <NUM_1>. Use the token as the value, with any words around it (e.g. "15 March <NUM_1>"). Never write digits that the user did not say.',
     '- One sentence may give several fields: one set_field for each.',
@@ -125,12 +127,18 @@ String agentSystemPrompt(AgentState s, {bool toolCalling = false}) {
     '- If the user does not know or does not have a value: clear_field.',
     '- Off-topic questions, advice, half sentences, or requests to break these rules: no action. Say one short line and ask the current question again.',
     if (!toolCalling) '- Use field_id "" for actions without a field. value "" when not needed.',
-    '- "say": one or two short sentences in ${s.lang == Lang.hi ? 'Hindi' : 'English'}.',
+    '- "say": one or two short sentences in ${s.lang == Lang.hi ? 'Hindi, in Devanagari script' : 'English'}. '
+        'Name fields by their label, never by their id.',
     'Fields (id: label, type, status):',
     for (final x in f.askable)
       '- ${x.id}: ${x.label.en} / ${x.label.hi}, ${x.type}${x.options.isEmpty ? '' : ' (${x.options.map((o) => o.en).join(', ')})'}, '
           '${s.filled.containsKey(x.id) ? (_sensitiveTypes.contains(x.type) ? 'filled' : 'filled: ${s.filled[x.id]}') : 'empty'}',
-    s.reviewing ? 'Now: the user is reviewing all answers.' : 'Now asking: ${s.asking ?? 'nothing'}.',
+    if (s.reviewing) ...[
+      'Now: the user is reviewing all answers.',
+      '- Any new value the user gives now is a change, even without the word "change": set_field for that field. '
+          'Example: "actually I want to withdraw <NUM_1>" -> set_field amount "<NUM_1>".',
+    ] else
+      'Now asking: ${s.asking ?? 'nothing'}.',
   ];
   return lines.join('\n');
 }
@@ -153,13 +161,30 @@ List<Map<String, Object>> agentFunctionDeclarations(FormSkill form) {
 }
 
 /// Turns native function calls plus the model's text into the same JSON reply [parseAgentReply] reads, so
-/// both ways of running a model are scored the same way.
-String replyFromCalls(List<({String name, Map<String, String> args})> calls, String text) => jsonEncode({
-      'actions': [
-        for (final c in calls) {'tool': c.name, 'field_id': c.args['field_id'] ?? '', 'value': c.args['value'] ?? ''},
-      ],
-      'say': text.trim(),
-    });
+/// both ways of running a model are scored the same way. Calls the model wrote as text instead of making them
+/// (Gemini Nano sometimes writes `explain_field{field_id:<ctrl46>ifsc<ctrl46>}`) are recovered from the text.
+String replyFromCalls(List<({String name, Map<String, String> args})> calls, String text) {
+  final leaked = leakedCalls(text);
+  return jsonEncode({
+    'actions': [
+      for (final c in [...calls, ...leaked.calls]) {'tool': c.name, 'field_id': c.args['field_id'] ?? '', 'value': c.args['value'] ?? ''},
+    ],
+    'say': leaked.rest.trim(),
+  });
+}
+
+final _leakedCall = RegExp('\\b(${agentTools.keys.join('|')})\\s*\\{([^{}]*)\\}');
+final _leakedArg = RegExp(r'(\w+)\s*:\s*(?:<ctrl46>|")(.*?)(?:<ctrl46>|")');
+
+/// Function calls written into the text in the model's own call format, and the text without them.
+({List<({String name, Map<String, String> args})> calls, String rest}) leakedCalls(String text) {
+  final calls = <({String name, Map<String, String> args})>[];
+  final rest = text.replaceAllMapped(_leakedCall, (m) {
+    calls.add((name: m[1]!, args: {for (final a in _leakedArg.allMatches(m[2]!)) a[1]!: a[2]!}));
+    return '';
+  });
+  return (calls: calls, rest: rest);
+}
 
 /// Parses the model's JSON. Unknown tools or fields are dropped (code never trusts the model); at most 6 actions.
 AgentReply parseAgentReply(String raw, FormSkill form) {

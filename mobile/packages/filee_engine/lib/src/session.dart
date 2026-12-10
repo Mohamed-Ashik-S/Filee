@@ -1,3 +1,4 @@
+import 'agent.dart';
 import 'commands.dart';
 import 'format.dart';
 import 'skill.dart';
@@ -63,6 +64,7 @@ class Session {
   late final List<SkillField> _askable = form.askable;
   final _answers = <String, String>{};
   final _later = <String>{};
+  final _pendingConfirms = <Confirm>[]; // numbers the agent filled, each read back for a yes in turn
   var _index = 0;
   var _backToReview = false;
   var _finished = false;
@@ -170,6 +172,7 @@ class Session {
     switch (parseCommand(input)) {
       case Command.yes:
         _keep(p.field, p.value);
+        if (_pendingConfirms.isNotEmpty) return Turn(_pendingConfirms.removeAt(0));
         return _next();
       case Command.no:
         return Turn(Ask(p.field), 'sayAgain');
@@ -202,12 +205,96 @@ class Session {
     _later.remove(field.id);
   }
 
+  /// The next question: the first field still open, with no answer and not left for later. In the guided flow
+  /// that is simply the one after; when the agent fills fields out of order, nothing earlier is skipped.
   Turn _next([String? notice]) {
     if (_backToReview) {
       _backToReview = false;
       return Turn(const Review(), notice);
     }
-    _index++;
-    return _index >= _askable.length ? Turn(const Review(), notice) : Turn(Ask(_askable[_index]), notice);
+    _index = _askable.indexWhere((f) => !_answers.containsKey(f.id) && !_later.contains(f.id));
+    if (_index < 0) {
+      _index = _askable.length;
+      return Turn(const Review(), notice);
+    }
+    return Turn(Ask(_askable[_index]), notice);
+  }
+
+  /// Applies what the agent proposed, under the same rules as the guided flow: every value is checked by code,
+  /// numbers and codes wait for a yes (one read-back after another), and finishing needs the review. While a
+  /// read-back is waiting for yes or no, or after finishing, the agent is not asked and this changes nothing.
+  /// [unmask] puts the user's real numbers back in place of the `<NUM_n>` tokens the model copied.
+  Turn applyAgent(List<AgentAction> actions, {String Function(String)? unmask}) {
+    final p = _current.prompt;
+    if (_finished || p is Confirm || p is Finished) return _current;
+    final asked = p is Ask ? p.field : null;
+    Turn? problem; // a value that failed the checks: asked again with the reason
+    Turn? other; // review, explanation, typing
+    final confirms = <Confirm>[];
+    var noticeLater = false;
+    for (final a in actions) {
+      final field = _askable.where((f) => f.id == a.fieldId).firstOrNull;
+      switch (a.tool) {
+        case 'set_field':
+          if (field == null) continue;
+          switch (validateAnswer(field, (unmask ?? (s) => s)(a.value), _today())) {
+            case Bad(:final error):
+              problem ??= Turn(Ask(field), error);
+            case Ok(:final value):
+              if (confirmTypes.contains(field.type)) {
+                confirms.add(Confirm(field, value));
+              } else {
+                _keep(field, value);
+              }
+          }
+        case 'clear_field':
+          if (field == null || _answers.containsKey(field.id)) continue;
+          _later.add(field.id);
+          if (field == asked) noticeLater = true;
+        case 'explain_field':
+          final f = field ?? asked;
+          if (f != null) other ??= Turn(Ask(f), f.help != null ? 'help' : 'noHelp');
+        case 'request_typing':
+          final f = field ?? asked;
+          if (f != null) other ??= Turn(Ask(f), 'typeIt');
+        case 'show_review':
+          other ??= const Turn(Review());
+        case 'finish':
+          if (p is Review && _answers.isNotEmpty && confirms.isEmpty && problem == null) {
+            _finished = true;
+            return _current = const Turn(Finished());
+          }
+          other ??= const Turn(Review());
+      }
+    }
+    void moveTo(SkillField f) {
+      _index = _askable.indexOf(f);
+      _backToReview = p is Review;
+    }
+
+    if (problem != null) {
+      moveTo((problem.prompt as Ask).field);
+      _pendingConfirms
+        ..clear()
+        ..addAll(confirms);
+      return _current = problem;
+    }
+    if (confirms.isNotEmpty) {
+      moveTo(confirms.first.field);
+      _pendingConfirms
+        ..clear()
+        ..addAll(confirms.skip(1));
+      return _current = Turn(confirms.first);
+    }
+    if (other != null) {
+      final o = other.prompt;
+      if (o is Ask) moveTo(o.field);
+      return _current = other;
+    }
+    if (p is Review) return _current = const Turn(Review());
+    if (asked != null && (_answers.containsKey(asked.id) || noticeLater)) {
+      return _current = _next(noticeLater ? 'laterNoted' : null);
+    }
+    return _current = Turn(p); // nothing for the question being asked: ask it again
   }
 }

@@ -108,6 +108,10 @@ void main() {
     expect(r.actions.single.toString(), 'set_field(amount, <NUM_1>)');
     expect(r.say, 'Amount noted.');
 
+    final leaked = parseAgentReply(replyFromCalls(const [], 'explain_field{field_id:<ctrl46>ifsc<ctrl46>} IFSC is a bank code.'), byId('manipur-old-age-pension'));
+    expect(leaked.actions.single.toString(), 'explain_field(ifsc)');
+    expect(leaked.say, 'IFSC is a bank code.');
+
     final p = agentSystemPrompt(AgentState(form: au), toolCalling: true);
     expect(p, isNot(contains('Reply with JSON')));
     expect(p, contains('Call one function'));

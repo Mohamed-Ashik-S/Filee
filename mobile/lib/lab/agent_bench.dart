@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:llamadart/llamadart.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../agent/form_agent.dart';
+
 /// Where model files go: /storage/emulated/0/Android/data/app.filee.offline/files/models (adb push target).
 Future<Directory> modelsDir() async {
   final base = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
@@ -158,6 +160,10 @@ class NanoRun implements BenchModel {
 
   @override
   Future<Reply> reply(AgentCase c, FormSkill form, MaskedText masked) async {
+    if (toolCalling && stage == 'stable') {
+      // Exactly what the app does (form_agent.dart), so the score is the app's score.
+      return (text: await NanoAgent.forBench().replyJson(caseState(c, form), masked), ttftMs: null, promptTokens: 0, outputTokens: 0);
+    }
     final out = Map<String, Object?>.from(await channel.invokeMethod<Map<Object?, Object?>>('generate', {
           'stage': stage,
           'system': agentSystemPrompt(caseState(c, form), toolCalling: toolCalling),
@@ -166,6 +172,7 @@ class NanoRun implements BenchModel {
           'topK': 1,
           'maxTokens': 200,
           if (toolCalling) 'tools': agentFunctionDeclarations(form),
+          if (toolCalling) 'maxRounds': 4,
         }) ??
         {});
     var text = '${out['text'] ?? ''}';

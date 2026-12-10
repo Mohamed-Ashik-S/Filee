@@ -4,9 +4,11 @@ import 'package:filee_engine/filee_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'agent/form_agent.dart';
+
 /// App state. Holds the one Session (single source of truth for answers, plan section 4).
 class FileeState extends ChangeNotifier {
-  FileeState({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
+  FileeState({AssetBundle? bundle, this.agent}) : _bundle = bundle ?? rootBundle;
 
   final AssetBundle _bundle;
 
@@ -23,6 +25,22 @@ class FileeState extends ChangeNotifier {
 
   /// Goes up on every turn, even when the turn is the same as before (for "repeat"), so the app speaks again.
   int turnCount = 0;
+
+  /// The on-device agent, or null: then every answer goes through the guided flow.
+  FormAgent? agent;
+
+  /// True while the agent is working on what the person said.
+  bool thinking = false;
+
+  /// What the agent said this turn, spoken before the app's own question (for example an answer to an off-topic
+  /// question). Null when it had nothing to add.
+  String? said;
+
+  /// Looks for the on-device agent in the background; the app works without it meanwhile.
+  Future<void> findAgent() async {
+    agent ??= await NanoAgent.create();
+    notifyListeners();
+  }
 
   Future<void> load() async {
     final out = <FormSkill>[];
@@ -63,20 +81,94 @@ class FileeState extends ChangeNotifier {
   }
 
   void open(FormSkill form) {
+    said = null;
     final s = Session(form);
     session = s;
     _show(s.current);
   }
 
-  void answer(String text) {
+  /// One thing the person said or typed. Free speech goes to the agent when there is one; commands (repeat,
+  /// back, skip, yes...) and the yes / no to a read-back always go to code. If the agent fails, the guided flow
+  /// takes the answer instead.
+  Future<void> answer(String text) async {
     final s = session;
-    if (s == null || text.trim().isEmpty) return;
-    _show(s.handle(text));
+    if (s == null || text.trim().isEmpty || thinking) return;
+    final a = agent;
+    final p = s.current.prompt;
+    final command = parseCommand(text);
+    final forAgent = a != null && (p is Ask || p is Review) && command == null;
+    if (!forAgent) {
+      said = null;
+      _show(s.handle(text));
+      return;
+    }
+    thinking = true;
+    notifyListeners();
+    try {
+      final masked = maskNumberTokens(text); // numbers never reach the model
+      final values = s.values();
+      final reply = await a.reply(
+        AgentState(
+          form: s.form,
+          lang: lang,
+          filled: {for (final f in s.form.askable) if (values[f.id] != null) f.id: values[f.id]!},
+          asking: p is Ask ? p.field.id : null,
+          reviewing: p is Review,
+        ),
+        masked,
+      );
+      // Masked words only: the log never holds the person's numbers.
+      debugPrint('FILEE_AGENT ${p.runtimeType} "${masked.text}" -> ${reply.actions} say="${reply.say}"');
+      for (final x in reply.actions.where((x) => x.tool == 'set_language')) {
+        lang = x.value == 'hi' ? Lang.hi : Lang.en;
+      }
+      final acts = reply.actions.where((x) => x.tool != 'set_language').toList();
+      final filled = acts.any((x) => x.tool == 'set_field');
+      if (p is Review && !filled && isChangeRequest(text) && findFieldByText(s.form.fields, text) >= 0) {
+        // "change the amount" with no new value: code opens that question, as in the guided flow
+        said = null;
+        _show(s.handle(text));
+      } else if (acts.isEmpty && reply.say.isEmpty && p is Ask) {
+        said = null;
+        _show(s.handle(text)); // the agent had nothing: treat it as a plain answer, checked by code
+      } else {
+        // The model's words are spoken only when it did nothing else (an off-topic answer, an explanation);
+        // otherwise the app's own messages say what happened. Number tokens are put back on the phone.
+        said = acts.isEmpty && reply.say.isNotEmpty ? masked.unmask(reply.say) : null;
+        if (p is Review && acts.isEmpty) {
+          // At the review a "yes" finishes the form, so the model's question ("do you mean the amount?") is not
+          // relayed: the review is shown again with how to change an answer.
+          said = null;
+          _show(const Turn(Review(), 'reviewNoMatch'));
+          return;
+        }
+        final t = s.applyAgent(acts, unmask: masked.unmask);
+        final asked = t.prompt;
+        if (t.notice == 'noHelp' && asked is Ask) {
+          // No help text for this field: Nano explains it in a sentence or two
+          final words = await a.explain(s.form, asked.field, lang);
+          if (words.isNotEmpty) {
+            said = words;
+            _show(Turn(asked));
+            return;
+          }
+        }
+        _show(t);
+      }
+    } catch (e) {
+      debugPrint('Filee: agent failed, guided flow instead: $e');
+      said = null;
+      _show(s.handle(text));
+    } finally {
+      thinking = false;
+      notifyListeners();
+    }
   }
 
   void edit(String fieldId) {
     final s = session;
     if (s == null) return;
+    said = null;
     _show(s.edit(fieldId));
   }
 

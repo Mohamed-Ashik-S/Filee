@@ -102,4 +102,70 @@ void main() {
     expect(s.isFinished, isTrue);
     expect(s.finalValues()['dob'], '15/12/1950');
   });
+
+  group('the agent drives the session through the same rules', () {
+    test('one sentence fills several fields; numbers wait for a yes, one after another', () {
+      final s = session('au-withdrawal-slip');
+      final m = maskNumberTokens('Ramesh Kumar, account 12345678, withdraw 5000');
+      var t = s.applyAgent([
+        const AgentAction('set_field', 'full_name', 'Ramesh Kumar'),
+        const AgentAction('set_field', 'bank_account', '<NUM_1>'),
+        const AgentAction('set_field', 'amount', '<NUM_2>'),
+      ], unmask: m.unmask);
+      expect(s.values()['full_name'], 'RAMESH KUMAR');
+      expect(s.values().containsKey('bank_account'), isFalse, reason: 'not kept before the yes');
+      expect(t.prompt, isA<Confirm>().having((c) => c.value, 'value', '12345678'));
+      t = s.handle('yes');
+      expect(t.prompt, isA<Confirm>().having((c) => c.value, 'value', '5000'));
+      t = s.handle('haan');
+      expect(askingFor(s), 'branch', reason: 'answered fields are skipped');
+      expect(s.values()['bank_account'], '12345678');
+      expect(s.values()['amount'], '5000');
+    });
+
+    test('a value that fails the checks is asked again with the reason, and nothing is invented', () {
+      final s = session('au-withdrawal-slip');
+      final t = s.applyAgent([const AgentAction('set_field', 'full_name', '12')]);
+      expect(askingFor(s), 'full_name');
+      expect(t.notice, startsWith('err'));
+      expect(s.values().containsKey('full_name'), isFalse);
+    });
+
+    test('no action keeps the question; unknown fields are ignored', () {
+      final s = session('au-withdrawal-slip');
+      s.applyAgent(const []);
+      expect(askingFor(s), 'full_name');
+      s.applyAgent([const AgentAction('set_field', 'not_a_field', 'x')]);
+      expect(askingFor(s), 'full_name');
+    });
+
+    test('explain, typing, do not know', () {
+      final s = session('au-withdrawal-slip');
+      s.handle('Ramesh Kumar');
+      expect(askingFor(s), 'bank_account');
+      expect(s.applyAgent([const AgentAction('request_typing', 'bank_account')]).notice, 'typeIt');
+      expect(s.applyAgent([const AgentAction('clear_field', 'bank_account')]).notice, 'laterNoted');
+      expect(askingFor(s), 'branch');
+      expect(s.laterFields().map((f) => f.id), ['bank_account']);
+    });
+
+    test('finish only from the review, and only then is the form final', () {
+      final s = session('au-withdrawal-slip');
+      s.applyAgent([const AgentAction('set_field', 'full_name', 'Ramesh Kumar')]);
+      expect(s.applyAgent([const AgentAction('finish')]).prompt, const Review(), reason: 'finish first shows the review');
+      expect(s.isFinished, isFalse);
+      expect(() => s.finalValues(), throwsStateError);
+      expect(s.applyAgent([const AgentAction('finish')]).prompt, const Finished());
+      expect(s.finalValues()['full_name'], 'RAMESH KUMAR');
+    });
+
+    test('while a number waits for yes or no, the agent changes nothing', () {
+      final s = session('au-withdrawal-slip');
+      s.handle('Ramesh Kumar');
+      final t = s.handle('123456');
+      expect(t.prompt, isA<Confirm>());
+      s.applyAgent([const AgentAction('finish')]);
+      expect(s.current.prompt, isA<Confirm>());
+    });
+  });
 }

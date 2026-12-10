@@ -46,7 +46,7 @@ class _FillScreenState extends State<FillScreen> {
     if (turn == null || (_spokenTurn == s.turnCount && _spokenLang == s.lang)) return;
     _spokenTurn = s.turnCount;
     _spokenLang = s.lang;
-    widget.voice.speak(spokenText(turn, s.lang), s.lang);
+    widget.voice.speak([s.said, spokenText(turn, s.lang)].whereType<String>().join(' '), s.lang);
   }
 
   void _home() {
@@ -77,9 +77,17 @@ class _FillScreenState extends State<FillScreen> {
         appBar: AppBar(
           leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _home, tooltip: 'Home'),
           title: Text(form.title.get(lang), style: Theme.of(context).textTheme.titleMedium),
-          actions: [LangButton(state: s)],
+          actions: [
+            if (s.agent != null)
+              Tooltip(
+                message: 'On-device AI: ${s.agent!.name}',
+                child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Chip(label: Text('AI'), visualDensity: VisualDensity.compact)),
+              ),
+            LangButton(state: s),
+          ],
         ),
         body: Column(children: [
+          if (s.thinking) const LinearProgressIndicator(),
           Container(
             color: const Color(0xFFF1F2F7),
             constraints: BoxConstraints(maxHeight: prompt is Finished ? 420 : 240),
@@ -92,6 +100,14 @@ class _FillScreenState extends State<FillScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                if (s.said != null)
+                  Container(
+                    key: const Key('agent-said'),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(12)),
+                    child: Text(s.said!),
+                  ),
                 if (notice != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
