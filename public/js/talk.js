@@ -308,7 +308,14 @@ const ui = {
 let pendingSpeech = [];
 
 // ---------- talking to the agent ----------
+// One quiet retry before showing an error (the model is sometimes briefly busy)
 async function callAgent() {
+  try { return await callAgentOnce(); } catch (e) {
+    if (e.code === 'no_key' || e.code === 'bad_request') throw e;
+    return callAgentOnce();
+  }
+}
+async function callAgentOnce() {
   const res = await fetch('/api/agent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

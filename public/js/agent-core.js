@@ -132,12 +132,51 @@ const REASONS = {
 };
 const norm = (s) => toAsciiDigits(String(s || '')).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 
-// A name or text value must come from the person's own words (stops the model inventing names)
+// ---------- Hindi in English letters ----------
+// Rough Devanagari -> Latin, only to check that an English-letter name sounds like what was said
+const CONS = { क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'n', च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'n', ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n',
+  त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n', प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm', य: 'y', र: 'r', ल: 'l', व: 'v', श: 'sh', ष: 'sh', स: 's', ह: 'h', ळ: 'l' };
+const VOW = { अ: 'a', आ: 'aa', इ: 'i', ई: 'ee', उ: 'u', ऊ: 'oo', ऋ: 'ri', ए: 'e', ऐ: 'ai', ओ: 'o', औ: 'au', 'ा': 'a', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ं': 'n', 'ँ': 'n', 'ः': 'h', 'ॅ': 'e', 'ॉ': 'o' };
+const NUKTA = { 'क़': 'q', 'ख़': 'kh', 'ग़': 'g', 'ज़': 'z', 'ड़': 'r', 'ढ़': 'rh', 'फ़': 'f' };
+export function toLatin(text) {
+  let s = String(text || '').normalize('NFC');
+  for (const [k, v] of Object.entries(NUKTA)) s = s.split(k).join(v);
+  s = s.replace(/\u093C/g, '');
+  let out = '';
+  for (const ch of s) {
+    if (CONS[ch]) out += CONS[ch];
+    else if (VOW[ch] !== undefined) out += VOW[ch];
+    else if (ch === '\u094D') out += ''; // halant
+    else out += ch;
+  }
+  return out;
+}
+// The consonant "skeleton" of a word: Ramesh / रमेश -> rms, Singh / सिंह -> sng, Mohammed / मोहम्मद -> mmd
+export function skeleton(word) {
+  return toLatin(word).toLowerCase()
+    .replace(/ph/g, 'f').replace(/w/g, 'v').replace(/z/g, 'j').replace(/q/g, 'k').replace(/x/g, 'ks').replace(/c(?!h)/g, 'k')
+    .replace(/[^a-z]/g, '').replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
+}
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  }
+  return d[a.length][b.length];
+}
+const soundsLike = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && editDistance(a, b) <= 1);
+const hasDevanagari = (t) => /[\u0900-\u097F]/.test(t);
+
+// A name or text value must come from the person's own words (stops the model inventing names).
+// It may be the same words in English letters: "RAMESH KUMAR" for "रमेश कुमार".
 export function grounded(value, heard) {
   const said = norm(heard.join(' '));
   const words = norm(value).split(' ').filter((w) => w.length >= 2);
   if (!words.length) return true;
-  return words.some((w) => said.includes(w));
+  if (words.some((w) => said.includes(w))) return true;
+  const saidSk = said.split(' ').map(skeleton).filter(Boolean);
+  return words.some((w) => { const k = skeleton(w); return k && saidSk.some((h) => soundsLike(k, h)); });
 }
 
 const ACCOUNT_RULE = (field, v) => (/account/i.test(field.id) && !/^\d{9,18}$/.test(v) ? 'an account number has 9 to 18 digits' : null);
@@ -152,7 +191,9 @@ export function checkValue(session, field, rawValue, { typed = false } = {}) {
   if (!typed && ['name', 'text'].includes(field.type) && !grounded(value, session.heard)) {
     return { ok: false, reason: 'the person did not say this; use only their own words' };
   }
-  return { ok: true, value: r.value, needsConfirm: !typed && CONFIRM_TYPES.includes(field.type) };
+  // Said in Hindi letters, written in English letters: the spelling must be confirmed
+  const spelled = !typed && ['name', 'text'].includes(field.type) && !hasDevanagari(value) && hasDevanagari(session.heard.join(' '));
+  return { ok: true, value: r.value, needsConfirm: (!typed && CONFIRM_TYPES.includes(field.type)) || spelled };
 }
 
 export function setAnswer(session, field, value, { typed = false, needsConfirm = false } = {}) {

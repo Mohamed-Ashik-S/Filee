@@ -133,5 +133,29 @@ const test = async (name, fn) => { await fn(); passed++; console.log('ok  -', na
     assert.deepStrictEqual(TOOLS.map((t) => t.name).sort(), ['clear_field', 'confirm_values', 'finish', 'open_form', 'request_photo', 'request_typing', 'set_fields', 'set_language', 'show_find_guide', 'show_review']);
   });
 
+  await test('photo reader JSON: extra text after it, or cut off part way', () => {
+    const { parseJson } = require('../lib/gemini');
+    assert.deepStrictEqual(parseJson('{"fields":[{"a":1}]} and some notes'), { fields: [{ a: 1 }] });
+    const cut = parseJson('{"title_en":"X","fields":[{"a":1,"b":"has } inside"},{"a":2},{"a":3,"b":"cut');
+    assert.deepStrictEqual(cut.fields.map((f) => f.a), [1, 2]);
+  });
+
+  await test('names said in Hindi may be written in English letters, invented ones may not', () => {
+    assert.ok(A.grounded('RAMESH KUMAR SINGH', ['मेरा नाम रमेश कुमार सिंह है']));
+    assert.ok(A.grounded('Mohamed Ashik', ['मेरा नाम मोहम्मद आशिक है']));
+    assert.ok(A.grounded('Chennai', ['मैं चेन्नई में रहता हूँ']));
+    assert.ok(!A.grounded('Gokulnath Ravi', ['मुझे पैसे निकालने हैं']));
+    assert.ok(!A.grounded('Rahul Sharma', ['मेरा नाम रमेश है']));
+  });
+
+  await test('a Hindi name written in English letters needs the spelling confirmed', async () => {
+    const s = fresh();
+    await A.execTool(s, 'open_form', { form_id: 'au-withdrawal-slip' });
+    say(s, 'मेरा नाम रमेश कुमार सिंह है');
+    const r = await A.execTool(s, 'set_fields', { fields: [{ field_id: 'full_name', value: 'Ramesh Kumar Singh' }] });
+    assert.strictEqual(r.response.results[0].status, 'filled');
+    assert.ok(s.unconfirmed.has('full_name'));
+  });
+
   console.log(`\n${passed} agent tests passed`);
 })().catch((e) => { console.error('\nFAILED:', e.message); process.exit(1); });
