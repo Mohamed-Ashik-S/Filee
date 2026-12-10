@@ -42,7 +42,7 @@ _10 Dec 2026. The stack changed from Kotlin to **Flutter + llama.cpp**. This rep
   - If the agent does nothing, its words are not relayed, because a "yes" at the review finishes the form. The review shows again with the change hint.
 - **Help on a field without help text:** the app asks Nano for one or two sentences about that field. Nano sees only the field, never an answer.
 - **Spoken replies:** the app speaks its own messages. The model's text is spoken only when it took no action, for example an off-topic answer, with number tokens put back.
-- **Latest bench, 44 cases** (`bench/agent-nano4fast-tools-44cases-2026-12-10.json`): **42/44, median 1.33 s, p90 1.72 s.**
+- **Latest bench, 45 cases** (`bench/agent-nano4fast-tools-45cases-2026-12-10.json`): **43/45, median 1.34 s, p90 1.75 s.** When the model puts several number tokens in one value (a self-correction such as "5000 actually 25000"), code keeps the last one (`lastNumberToken`).
   - `unknown-hinglish` fails: Nano says the right thing but does not mark the field.
   - `review-change-hi` fails: Nano wrote "Ajmer" in English letters, while the test wants Devanagari.
 - **Still weak**:

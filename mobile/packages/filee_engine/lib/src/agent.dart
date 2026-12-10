@@ -46,6 +46,14 @@ class MaskedText {
   String unmask(String value) => value.replaceAllMapped(RegExp(r'<NUM_\d+>'), (m) => originals[m[0]] ?? m[0]!);
 }
 
+/// A value the model built from several number tokens (`<NUM_1> <NUM_2>`, from "5000 actually 25000") is a
+/// self-correction: the last number is the one meant. Joining them would make one wrong number ("500025000").
+/// A value with one token, or words around one token (`15 March <NUM_1>`), is kept as it is.
+String lastNumberToken(String value) {
+  final tokens = RegExp(r'<NUM_\d+>').allMatches(value).toList();
+  return tokens.length > 1 ? tokens.last[0]! : value;
+}
+
 /// Like [maskNumbers], but numbered, so a value the model copies can be restored by code.
 MaskedText maskNumberTokens(String text) {
   final originals = <String, String>{};

@@ -73,6 +73,7 @@ const List<AgentCase> agentCases = [
   AgentCase('review-change-en', _au, 'change the amount to 3000', reviewing: true, expect: [Expect('set_field', 'amount', '3000')]),
   AgentCase('review-change-hinglish', _au, 'amount badal ke 2500 kar do', reviewing: true, expect: [Expect('set_field', 'amount', '2500')]),
   AgentCase('review-change-hi', _au, 'शाखा बदलो, जयपुर नहीं अजमेर है', reviewing: true, lang: Lang.hi, expect: [Expect('set_field', 'branch', null, 'अजमेर')]),
+  AgentCase('self-correct', _au, '5000 actually 25000', asking: 'amount', expect: [Expect('set_field', 'amount', '25000')]),
   AgentCase('unfamiliar-place', _au, 'mangam', asking: 'branch', expect: [Expect('set_field', 'branch', null, 'mangam')]),
   AgentCase('unfamiliar-name', _au, 'Thoibi Leishangthem', asking: 'full_name', expect: [Expect('set_field', 'full_name', 'Thoibi Leishangthem')]),
   AgentCase('unfamiliar-place-hi', _au, 'कोंगबा', asking: 'branch', lang: Lang.hi, expect: [Expect('set_field', 'branch', null, 'कोंगबा')]),
@@ -139,7 +140,7 @@ CaseResult scoreCase(AgentCase c, FormSkill form, String raw, MaskedText masked,
 }
 
 bool _valueOk(Expect e, AgentAction a, FormSkill form, MaskedText masked, DateTime? now) {
-  final got = masked.unmask(a.value);
+  final got = masked.unmask(lastNumberToken(a.value)); // as Session.applyAgent does
   if (e.contains != null) return got.toLowerCase().contains(e.contains!.toLowerCase());
   if (e.value == null) return true;
   if (e.tool != 'set_field') return got.trim().toLowerCase() == e.value!.toLowerCase();

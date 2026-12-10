@@ -123,6 +123,18 @@ void main() {
       expect(s.values()['amount'], '5000');
     });
 
+    test('a self-correction in one value keeps the last number, never the digits run together', () {
+      final s = session('au-withdrawal-slip');
+      s.handle('Ramesh Kumar');
+      s.handle('123456');
+      s.handle('yes');
+      s.handle('Jaipur');
+      final m = maskNumberTokens('5000 actually 25000');
+      final t = s.applyAgent([const AgentAction('set_field', 'amount', '<NUM_1> <NUM_2>')], unmask: m.unmask);
+      expect(t.prompt, isA<Confirm>().having((c) => c.value, 'value', '25000'));
+      expect(lastNumberToken('15 March <NUM_1>'), '15 March <NUM_1>');
+    });
+
     test('a value that fails the checks is asked again with the reason, and nothing is invented', () {
       final s = session('au-withdrawal-slip');
       final t = s.applyAgent([const AgentAction('set_field', 'full_name', '12')]);

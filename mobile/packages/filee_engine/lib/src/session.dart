@@ -237,7 +237,7 @@ class Session {
       switch (a.tool) {
         case 'set_field':
           if (field == null) continue;
-          switch (validateAnswer(field, (unmask ?? (s) => s)(a.value), _today())) {
+          switch (validateAnswer(field, (unmask ?? (s) => s)(lastNumberToken(a.value)), _today())) {
             case Bad(:final error):
               problem ??= Turn(Ask(field), error);
             case Ok(:final value):
