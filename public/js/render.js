@@ -156,9 +156,12 @@ export async function drawFilled(canvas, form, imageSrc, answers, opts = {}) {
     const b = field.box;
     if (!b) return;
     const px = b.x * canvas.width;
-    const py = b.y * canvas.height;
+    let py = b.y * canvas.height;
     const pw = b.w * canvas.width;
-    const ph = b.h * canvas.height;
+    let ph = b.h * canvas.height;
+    // A photographed dotted line can come back very thin: give the writing room above the line
+    const minH = canvas.height * 0.022;
+    if (form.uploaded && ph < minH) { py -= minH - ph; ph = minH; }
 
     // Number badge so the box matches the numbered answer list (sample forms only; a real
     // form already has its own numbering, and extra badges would clash with it)
@@ -180,6 +183,13 @@ export async function drawFilled(canvas, form, imageSrc, answers, opts = {}) {
     ctx.globalAlpha = opts.reveal && opts.reveal.id === field.id ? opts.reveal.alpha : 1;
     // A printed placeholder such as DD | MM | YYYY: cover it so the answer reads cleanly
     if (field.erase) { ctx.fillStyle = '#fff'; ctx.fillRect(px - 1, py - 1, pw + 2, ph + 2); }
+    // A photographed form often prints hint text inside the box ("First", "City"): cover the inside
+    // (not the border) before writing, so the answer does not sit on top of it
+    else if (form.uploaded && field.hint && !(field.optionBoxes && field.optionBoxes[value])) {
+      const inset = Math.max(2 * scale, Math.min(ph, pw) * 0.12);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(px + inset, py + inset, pw - inset * 2, ph - inset * 2);
+    }
     ctx.fillStyle = INK;
     const toPx = (bx) => [bx.x * canvas.width, bx.y * canvas.height, bx.w * canvas.width, bx.h * canvas.height];
 

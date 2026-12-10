@@ -478,7 +478,7 @@ async function handlePhoto(file) {
     const { dataUrl, mimeType } = await resizeImage(file);
     const out = await extractForm(dataUrl, mimeType);
     let form;
-    if (out.mode === 'real' && out.form) form = { ...out.form, image: dataUrl, badges: true, sample: true };
+    if (out.mode === 'real' && out.form) form = { ...out.form, image: dataUrl, badges: false, sample: false, uploaded: true };
     else form = session.library.find((f) => f.id === 'au-withdrawal-slip');
     closeSheet(true);
     session.awaiting = null;
