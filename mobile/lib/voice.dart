@@ -1,10 +1,14 @@
 import 'package:filee_engine/filee_engine.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-// Voice for the Basic tier: the phone's own speech services, asked to stay on the phone. The Phase 2 models
-// (sherpa-onnx speech to text and voices, plan 5.4 and 5.6) will replace these; the phone's voices stay as fallback.
+// Voice: listening uses AICore speech recognition (Gemini based, advanced mode) where the phone has it, because it
+// measured better than the phone's recognizer on the same recordings (speech lab, bench/speech-oneplus15r.json:
+// 17/20 against 15/20, Hinglish numbers right). If AICore fails mid-answer, the phone's on-device recognizer hears
+// the same audio (SpeechBridge.kt). Phones without AICore use the phone's recognizer through speech_to_text.
+// Speaking uses the phone's voices.
 
 String _locale(Lang lang) => lang == Lang.hi ? 'hi-IN' : 'en-IN';
 
@@ -12,9 +16,32 @@ class Voice {
   final FlutterTts _tts = FlutterTts();
   final SpeechToText _stt = SpeechToText();
   bool? _sttReady;
+  final _aicore = <Lang, bool>{}; // AICore speech ready for this language
+  bool _aicoreListening = false;
+  static const _speech = MethodChannel('filee/speech');
 
   /// True while the microphone is listening.
   final ValueNotifier<bool> listening = ValueNotifier(false);
+
+  /// Words heard so far while listening (AICore only).
+  final ValueNotifier<String> heard = ValueNotifier('');
+
+  Voice() {
+    _speech.setMethodCallHandler((call) async {
+      if (call.method == 'partial') heard.value = '${call.arguments}';
+    });
+  }
+
+  Future<bool> _aicoreReady(Lang lang) async {
+    final known = _aicore[lang];
+    if (known != null) return known;
+    try {
+      final r = await _speech.invokeMapMethod<String, Object?>('status', {'mode': 'advanced', 'locale': _locale(lang)});
+      return _aicore[lang] = r?['status'] == 'available';
+    } catch (_) {
+      return _aicore[lang] = false; // no AICore speech here (or a test)
+    }
+  }
 
   Future<void> speak(String text, Lang lang) async {
     if (text.trim().isEmpty) return;
@@ -39,8 +66,29 @@ class Voice {
       onStatus: (s) => listening.value = s == 'listening',
       onError: (e) => listening.value = false,
     );
-    if (_sttReady != true) return false;
+    if (_sttReady != true) return false; // also asks for the microphone permission
     await stopSpeaking();
+    if (await _aicoreReady(lang)) {
+      _aicoreListening = true;
+      heard.value = '';
+      listening.value = true;
+      try {
+        final r = await _speech.invokeMapMethod<String, Object?>('listen', {'locale': _locale(lang)});
+        final words = (r?['text'] as String? ?? '').trim();
+        debugPrint('FILEE_VOICE ${r?['engine']} "$words" ${r?['ms']}ms audio=${r?['audioMs']}ms'
+            '${r?['aicoreError'] != null ? ' aicoreError=${r?['aicoreError']}' : ''}');
+        if (words.isNotEmpty) onHeard(words);
+        return true;
+      } on PlatformException catch (e) {
+        debugPrint('FILEE_VOICE AICore listen failed: ${e.code} ${e.message}');
+        if (e.code != 'unavailable') return true;
+        _aicore[lang] = false; // fall through to the phone's recognizer
+      } finally {
+        _aicoreListening = false;
+        listening.value = false;
+        heard.value = '';
+      }
+    }
     await _stt.listen(
       listenOptions: SpeechListenOptions(
         localeId: lang == Lang.hi ? 'hi_IN' : 'en_IN',
@@ -55,11 +103,18 @@ class Voice {
     return true;
   }
 
-  Future<void> stopListening() => _stt.stop();
+  Future<void> stopListening() async {
+    if (_aicoreListening) {
+      await _speech.invokeMethod('stopListen');
+    } else {
+      await _stt.stop();
+    }
+  }
 
   void dispose() {
     _tts.stop();
     _stt.cancel();
     listening.dispose();
+    heard.dispose();
   }
 }

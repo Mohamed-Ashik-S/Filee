@@ -301,6 +301,15 @@ class _AnswerInputState extends State<AnswerInput> {
             label: Text(listening ? ui('listening') : ui('speak')),
           ),
         ),
+        ValueListenableBuilder<String>(
+          valueListenable: widget.voice.heard,
+          builder: (context, words, _) => words.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(words, key: const Key('heard'), style: Theme.of(context).textTheme.bodyLarge),
+                ),
+        ),
         if (_noVoice) Text(ui('noVoice'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ]),
     );

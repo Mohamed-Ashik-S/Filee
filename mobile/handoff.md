@@ -47,7 +47,18 @@ _10 Dec 2026. The stack changed from Kotlin to **Flutter + llama.cpp**. This rep
   - `review-change-hi` fails: Nano wrote "Ajmer" in English letters, while the test wants Devanagari.
 - **Still weak**:
   - Hinglish corrections at the review without the word "change". These are safe: the user gets the change hint.
-  - The phone's speech-to-text sometimes mishears place names ("amati Nagar").
+  - Place names can still be misheard (no engine got "Tiruchirappalli").
+
+## Voice in: AICore speech (10 Dec)
+- **Speech lab** (lab screen, speaking-person icon; `lib/lab/speech_lab.dart`, `speech_score.dart`, `SpeechBridge.kt`): the user records 20 English and Hinglish sentences once (private folder `files/speech`), and every engine hears the same recordings. Scored by the keywords the form needs, plus word error rate. `FILEE_BENCH=speech` runs it on start.
+- **Result on the OnePlus 15R** (`bench/speech-oneplus15r.json`, one speaker):
+  - AICore advanced en-IN: English 7/10, Hinglish **10/10**, word errors 21% / 16%.
+  - The phone's recognizer en-IN (what the app used): English **8/10**, Hinglish 7/10, word errors 28% / 31%. It got Hinglish numbers wrong ("3000" heard as 35000; an account number lost a digit).
+  - The phone's Hindi recognizer (hi-IN) is not installed on this phone: error 13.
+  - AICore basic mode writes Hinglish as nonsense; ruled out.
+  - AICore failed with UNKNOWN on the IFSC sentence (7.6 s, spelled letters), in both modes.
+- **Adopted** (measured better, by the user's rule): `Voice.listen` uses AICore advanced live from the mic (`listen` in `SpeechBridge.kt`, en-IN or hi-IN). One mic capture feeds AICore and is kept. If AICore fails, the phone's on-device recognizer hears the same audio, so the user need not repeat. It ends 1.2 s after speech, on stop, after 8 s of nothing, or after 20 s. Words heard so far show under the mic button. Phones without AICore speech use speech_to_text as before. The log line is `FILEE_VOICE <engine> "<words>"`.
+- **Not yet checked:** the live path on the phone with the user's voice.
 
 ## Phase 0: agent bench (llama.cpp through `llamadart` 0.26.2)
 - **Engine side**:
@@ -134,7 +145,7 @@ mobile/
   lib/
     main.dart                   FileeApp: MaterialApp + ListenableBuilder on FileeState
     app_state.dart              FileeState (ChangeNotifier): forms from assets, form images (ui.Image), lang, session, turn
-    voice.dart                  Voice: flutter_tts + speech_to_text (onDevice: true)
+    voice.dart                  Voice: AICore speech (live, via filee/speech) or speech_to_text; flutter_tts to speak
     ui_text.dart                button and heading words, English and Hindi
     screens/home_screen.dart    search (matchForm) + library list + LangButton
     screens/fill_screen.dart    preview + Ask/Confirm/Review/Finished panels + AnswerInput (type, send, mic)
@@ -179,7 +190,7 @@ cd packages/filee_engine && dart test          # engine
 ## Next steps
 1. **Rule from the user:** use an AICore feature only when it measures better than what we have, on the same tests.
 2. **Phase 0, continued:**
-   - Try AICore's GenAI speech recognition and compare it with the current speech-to-text. Hindi `hi-IN` is in beta, and SM8845 is on Google's list. `en-IN` is not supported.
+   - Live test of AICore speech on the fill screen (done in the lab from recordings: AICore adopted). Tune the 1.2 s end-of-speech pause for elderly users if needed.
    - For the fallback: rerun Qwen with the screen on, once with the GPU and once with the CPU, and run Gemma 3n E4B.
    - Go / no-go: at least 90% correct and about 3 s per reply. Nano with tools already meets it.
 3. **Phase 1:**

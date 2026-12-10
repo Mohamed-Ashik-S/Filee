@@ -92,7 +92,7 @@ Flutter app (Dart; Android first, iPhone later from the same code)
 - Speech-to-text for Hindi, English and Hinglish; only the user's language loaded.
 - Roman-letter output where available, for writing names on English forms.
 - **Candidates:** Silero VAD; IndicConformer, Shruti, or a Hinglish-tuned Whisper, through sherpa-onnx or ONNX Runtime. Verify each exists in a phone-ready format and its licence.
-- **Also test:** AICore's GenAI speech recognition (Advanced mode). It supports Hindi `hi-IN`, in beta, but not `en-IN`.
+- **AICore's GenAI speech recognition (Advanced mode) measured better and is used where available** (10 Dec, speech lab, 20 recorded English and Hinglish sentences on the OnePlus 15R): 17/20 against 15/20 for the phone's recognizer, and every Hinglish number right. `en-IN` works in practice. The phone's own Hindi recognizer was not installed. The phone's recognizer stays as the fallback (same audio) and on phones without AICore.
 
 ### 5.5 Agent
 - Same tools as the web version (see [voice-agent.md](voice-agent.md) section 4a).
@@ -149,7 +149,7 @@ Flutter app (Dart; Android first, iPhone later from the same code)
 
 ### Phase 0: Prove it (2 weeks)
 Small test app, no polish. Answer these with numbers:
-- [ ] Phone speech-to-text: accuracy on 40 recorded Hindi and Hinglish sentences vs Wispr Flow
+- [x] Phone speech-to-text: 20 recorded English and Hinglish sentences, AICore vs the phone's recognizer (AICore adopted). Still to do: more speakers, Hindi read by a Hindi speaker, and Wispr Flow
 - [x] Agent: correct tool calls on our test sentences (34), and time per reply. Gemini Nano passes; llama.cpp needs a clean rerun.
 - [ ] Vision: field and position accuracy on 10 real blank forms, and time per form
 - [ ] Voice out: naturalness rated by 5 listeners

@@ -62,12 +62,19 @@ class SpeechBridge(private val context: Context, messenger: BinaryMessenger) {
     private val clients = mutableMapOf<String, SpeechRecognizer>()
     private var recorder: Recorder? = null
     private var player: MediaPlayer? = null
+    private var live: Live? = null
+
+    private class Live {
+        @Volatile var stopRequested = false
+    }
 
     init {
         channel.setMethodCallHandler { call, result ->
             scope.launch {
                 try {
                     result.success(handle(call))
+                } catch (e: UnavailableException) {
+                    result.error("unavailable", e.message, null)
                 } catch (e: GenAiException) {
                     Log.w(TAG, "${call.method} failed", e)
                     result.error("genai_${e.errorCode}", e.message ?: "GenAI error ${e.errorCode}", null)
@@ -95,6 +102,11 @@ class SpeechBridge(private val context: Context, messenger: BinaryMessenger) {
             "record" -> {
                 recorder?.stop()
                 recorder = Recorder(File(path!!)).also { it.start() }
+                null
+            }
+            "listen" -> listen(locale)
+            "stopListen" -> {
+                live?.stopRequested = true
                 null
             }
             "stop" -> mapOf("ms" to (recorder?.stop() ?: 0L)).also { recorder = null }
@@ -159,10 +171,13 @@ class SpeechBridge(private val context: Context, messenger: BinaryMessenger) {
     }
 
     /** The phone's on-device recognizer, fed the recording instead of the microphone (Android 13+). */
-    private suspend fun platform(file: File, locale: String): String {
+    private suspend fun platform(file: File, locale: String): String =
+        platform(file.readBytes().let { it.copyOfRange(WAV_HEADER, it.size) }, locale)
+
+    private suspend fun platform(audio: ByteArray, locale: String): String {
         if (Build.VERSION.SDK_INT < 33) throw IllegalStateException("needs Android 13 to read audio from a file")
         if (!PlatformRecognizer.isOnDeviceRecognitionAvailable(context)) throw IllegalStateException("no on-device recognizer")
-        val pcm = file.readBytes().let { it.copyOfRange(WAV_HEADER, it.size) } + ByteArray(RATE * 2 * 3 / 2) // 1.5 s silence ends the turn
+        val pcm = audio + ByteArray(RATE * 2 * 3 / 2) // 1.5 s silence ends the turn
         val pipe = ParcelFileDescriptor.createPipe()
         val recognizer = PlatformRecognizer.createOnDeviceSpeechRecognizer(context)
         try {
@@ -226,6 +241,130 @@ class SpeechBridge(private val context: Context, messenger: BinaryMessenger) {
             pipe[0].close()
         }
     }
+
+    /**
+     * Live answer from the microphone, for the fill screen. One capture of the mic feeds AICore (advanced, streaming)
+     * and is kept, so if AICore fails the phone's on-device recognizer hears the same audio and the user need not
+     * repeat. Ends after a pause once something was said (1.2 s), when the user taps stop, after 8 s of nothing, or
+     * after 20 s. Partial text goes to Dart as "partial". Returns {text, engine, ms, aicoreError?}.
+     * Throws "unavailable" before using the mic when AICore speech is not ready for [locale].
+     */
+    @SuppressLint("MissingPermission") // the app asks for RECORD_AUDIO first (Voice.listen)
+    private suspend fun listen(locale: String): Map<String, Any?> {
+        val c = client("advanced", locale)
+        val status = c.checkStatus()
+        if (status != FeatureStatus.AVAILABLE) throw UnavailableException("AICore speech is ${statusName(status)}")
+        live?.stopRequested = true
+        val me = Live().also { live = it }
+        val t = SystemClock.elapsedRealtime()
+        val pipe = ParcelFileDescriptor.createPipe()
+        val pcm = java.io.ByteArrayOutputStream()
+        val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT, maxOf(min, RATE))
+        val capturing = java.util.concurrent.atomic.AtomicBoolean(true)
+        rec.startRecording()
+        val out = ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])
+        val capture = Thread {
+            val buf = ByteArray(3200) // 100 ms
+            try {
+                while (capturing.get()) {
+                    val n = rec.read(buf, 0, buf.size)
+                    if (n > 0) {
+                        synchronized(pcm) { pcm.write(buf, 0, n) }
+                        out.write(buf, 0, n)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "mic to AICore stopped", e)
+            } finally {
+                try { out.close() } catch (_: Exception) {}
+            }
+        }.also { it.start() }
+
+        val finals = mutableListOf<String>()
+        var partial = ""
+        var heardAt = 0L
+        var error: Throwable? = null
+        var done = false
+        val source = AudioSource.fromPfd(pipe[0])
+        val job = scope.launch {
+            try {
+                c.startRecognition(speechRecognizerRequest { audioSource = source }).collect { r ->
+                    when (r) {
+                        is SpeechRecognizerResponse.PartialTextResponse -> if (r.text.isNotBlank()) {
+                            partial = r.text.trim()
+                            heardAt = SystemClock.elapsedRealtime()
+                            channel.invokeMethod("partial", (finals + partial).joinToString(" "))
+                        }
+                        is SpeechRecognizerResponse.FinalTextResponse -> {
+                            if (r.text.isNotBlank()) finals += r.text.trim()
+                            partial = ""
+                            heardAt = SystemClock.elapsedRealtime()
+                        }
+                        is SpeechRecognizerResponse.ErrorResponse -> throw r.e
+                        else -> {}
+                    }
+                }
+            } catch (e: Exception) {
+                if (e !is kotlinx.coroutines.CancellationException) error = e
+            } finally {
+                done = true
+            }
+        }
+        try {
+            while (!done && !me.stopRequested && error == null) {
+                kotlinx.coroutines.delay(100)
+                val now = SystemClock.elapsedRealtime()
+                val said = finals.isNotEmpty() || partial.isNotEmpty()
+                if (finals.isNotEmpty() && partial.isEmpty() && now - heardAt > 1200) break
+                if (said && now - heardAt > 2500) break // a partial that never became final
+                if (!said && now - t > 8000) break
+                if (now - t > 20_000) break
+            }
+        } finally {
+            capturing.set(false)
+            capture.join(1000)
+            rec.stop()
+            rec.release()
+        }
+        // The pipe is closed: let AICore finish the last segment, then stop it.
+        val waitUntil = SystemClock.elapsedRealtime() + 2500
+        while (!done && error == null && SystemClock.elapsedRealtime() < waitUntil &&
+            (partial.isNotEmpty() || finals.isEmpty() && heardAt > 0)) {
+            kotlinx.coroutines.delay(50)
+        }
+        if (!done) {
+            try { c.stopRecognition() } catch (e: Exception) { Log.w(TAG, "stopRecognition", e) }
+            job.cancel()
+        }
+        try { source.close() } catch (_: Exception) {}
+        if (live === me) live = null
+
+        var text = (finals + partial).filter { it.isNotBlank() }.joinToString(" ")
+        var engine = "aicore"
+        val audio = synchronized(pcm) { pcm.toByteArray() }
+        if (error != null) {
+            Log.w(TAG, "AICore failed live, the phone's recognizer hears the same audio", error)
+            engine = "android"
+            text = try {
+                withTimeout(30_000) { platform(audio, locale) }
+            } catch (e: Exception) {
+                Log.w(TAG, "the phone's recognizer failed too", e)
+                engine = "none"
+                ""
+            }
+        }
+        return mapOf(
+            "text" to text,
+            "engine" to engine,
+            "ms" to (SystemClock.elapsedRealtime() - t),
+            "audioMs" to audio.size / 32,
+            "aicoreError" to error?.message,
+        )
+    }
+
+    private class UnavailableException(message: String) : Exception(message)
 
     /** 16 kHz mono 16-bit WAV recorder. */
     private inner class Recorder(private val file: File) {
