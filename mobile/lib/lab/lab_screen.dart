@@ -27,10 +27,36 @@ class _LabScreenState extends State<LabScreen> {
     super.initState();
     _refresh().then((_) {
       final auto = widget.autoRun;
-      if (auto == null || auto.isEmpty || _models.isEmpty) return;
+      if (auto == null || auto.isEmpty) return;
+      if (auto.startsWith('nano-')) {
+        // nano-<stable|preview>-<json|tools>
+        final parts = auto.split('-');
+        _start(NanoRun(stage: parts.length > 1 ? parts[1] : 'stable', toolCalling: auto.endsWith('-tools')));
+        return;
+      }
+      if (_models.isEmpty) return;
       final m = auto == 'first' ? _models.first : _models.where((f) => f.path.endsWith(auto)).firstOrNull;
-      if (m != null) _start(m);
+      if (m != null) _start(LlamaModelRun(m, useGpu: _gpu));
     });
+    _checkNano();
+  }
+
+  final _nano = <String, String>{}; // stage -> status line
+
+  Future<void> _checkNano() async {
+    for (final stage in ['stable', 'preview']) {
+      String line;
+      try {
+        final s = await NanoRun.status(stage);
+        line = [s['status'], s['model'], if (s['tokenLimit'] != null) '${s['tokenLimit']} tokens', ...(s['features'] as List? ?? const [])]
+            .whereType<Object>()
+            .join(' · ');
+      } catch (e) {
+        line = 'error: $e';
+      }
+      if (!mounted) return;
+      setState(() => _nano[stage] = line);
+    }
   }
 
   Future<void> _refresh() async {
@@ -43,8 +69,8 @@ class _LabScreenState extends State<LabScreen> {
     });
   }
 
-  void _start(File model) {
-    final b = AgentBench(model, widget.forms, useGpu: _gpu);
+  void _start(BenchModel model) {
+    final b = AgentBench(model, widget.forms);
     setState(() => _bench = b);
     b.run();
   }
@@ -72,7 +98,23 @@ class _LabScreenState extends State<LabScreen> {
             child: ListTile(
               title: Text(m.uri.pathSegments.last),
               subtitle: Text('${(m.lengthSync() / 1e9).toStringAsFixed(2)} GB'),
-              trailing: FilledButton(onPressed: b?.running == true ? null : () => _start(m), child: const Text('Run')),
+              trailing: FilledButton(onPressed: b?.running == true ? null : () => _start(LlamaModelRun(m, useGpu: _gpu)), child: const Text('Run')),
+            ),
+          ),
+        const Divider(height: 32),
+        Text('Gemini Nano (AICore, built into the phone)', style: t.titleMedium),
+        for (final stage in ['stable', 'preview'])
+          Card(
+            child: ListTile(
+              title: Text(stage == 'stable' ? 'Default Nano' : 'Nano 4 Fast (preview)'),
+              subtitle: Text(_nano[stage] ?? 'checking…'),
+              trailing: Wrap(spacing: 8, children: [
+                OutlinedButton(
+                    onPressed: b?.running == true ? null : () => _start(NanoRun(stage: stage)), child: const Text('JSON')),
+                OutlinedButton(
+                    onPressed: b?.running == true ? null : () => _start(NanoRun(stage: stage, toolCalling: true)),
+                    child: const Text('Tools')),
+              ]),
             ),
           ),
         if (b != null) ...[

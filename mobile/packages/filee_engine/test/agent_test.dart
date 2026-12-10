@@ -95,4 +95,21 @@ void main() {
     expect(scoreCase(offTopic, au, 'garbage', maskNumberTokens(offTopic.text)).reason, startsWith('bad JSON'));
     expect(const EvalSummary(3, 4, [100, 300, 200, 900]).medianMs, 300);
   });
+
+  test('function calling: declarations cover every tool, and calls turn into the same reply', () {
+    final au = byId('au-withdrawal-slip');
+    final decls = agentFunctionDeclarations(au);
+    expect(decls.map((d) => d['name']).toSet(), agentTools.keys.toSet());
+    final set = decls.firstWhere((d) => d['name'] == 'set_field');
+    expect(((set['params'] as Map)['field_id'] as Map)['enum'], agentFieldIds(au));
+
+    final raw = replyFromCalls([(name: 'set_field', args: {'field_id': 'amount', 'value': '<NUM_1>'})], ' Amount noted. ');
+    final r = parseAgentReply(raw, au);
+    expect(r.actions.single.toString(), 'set_field(amount, <NUM_1>)');
+    expect(r.say, 'Amount noted.');
+
+    final p = agentSystemPrompt(AgentState(form: au), toolCalling: true);
+    expect(p, isNot(contains('Reply with JSON')));
+    expect(p, contains('Call one function'));
+  });
 }

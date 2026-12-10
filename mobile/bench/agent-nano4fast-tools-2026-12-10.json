@@ -1,0 +1,478 @@
+{
+  "model": "nano-stable-tools",
+  "details": "AICore nano-v4-fast, function calling",
+  "load_ms": 265,
+  "passed": 31,
+  "total": 34,
+  "pass_rate": 0.9117647058823529,
+  "median_ms": 766,
+  "p90_ms": 911,
+  "tokens_per_second": 30.626262626262626,
+  "peak_rss_mb": 532,
+  "cases": [
+    {
+      "id": "name-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 754,
+      "ttft_ms": null,
+      "prompt_tokens": 873,
+      "completion_tokens": 27,
+      "actions": [
+        "set_field(full_name, Ramesh Kumar)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Ramesh Kumar\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "name-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 832,
+      "ttft_ms": null,
+      "prompt_tokens": 873,
+      "completion_tokens": 27,
+      "actions": [
+        "set_field(full_name, सीता देवी)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"सीता देवी\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "name-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 778,
+      "ttft_ms": null,
+      "prompt_tokens": 873,
+      "completion_tokens": 26,
+      "actions": [
+        "set_field(full_name, Abdul Rahman)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Abdul Rahman\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "amount-words",
+      "pass": true,
+      "reason": "ok",
+      "ms": 727,
+      "ttft_ms": null,
+      "prompt_tokens": 873,
+      "completion_tokens": 25,
+      "actions": [
+        "set_field(amount, five thousand rupees)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"five thousand rupees\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "amount-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 774,
+      "ttft_ms": null,
+      "prompt_tokens": 875,
+      "completion_tokens": 27,
+      "actions": [
+        "set_field(amount, paanch hazaar)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"paanch hazaar\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "amount-digits",
+      "pass": true,
+      "reason": "ok",
+      "ms": 797,
+      "ttft_ms": null,
+      "prompt_tokens": 873,
+      "completion_tokens": 27,
+      "actions": [
+        "set_field(amount, <NUM_1>)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"<NUM_1>\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "account-token",
+      "pass": true,
+      "reason": "ok",
+      "ms": 864,
+      "ttft_ms": null,
+      "prompt_tokens": 877,
+      "completion_tokens": 29,
+      "actions": [
+        "set_field(bank_account, <NUM_1>)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"bank_account\",\"value\":\"<NUM_1>\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "account-short",
+      "pass": true,
+      "reason": "ok",
+      "ms": 894,
+      "ttft_ms": null,
+      "prompt_tokens": 876,
+      "completion_tokens": 29,
+      "actions": [
+        "set_field(bank_account, <NUM_1>)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"bank_account\",\"value\":\"<NUM_1>\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "several-en",
+      "pass": false,
+      "reason": "missing set_field(amount)",
+      "ms": 835,
+      "ttft_ms": null,
+      "prompt_tokens": 885,
+      "completion_tokens": 27,
+      "actions": [
+        "set_field(full_name, Ramesh Kumar)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Ramesh Kumar\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "several-mn",
+      "pass": false,
+      "reason": "missing set_field(father_name)",
+      "ms": 864,
+      "ttft_ms": null,
+      "prompt_tokens": 1245,
+      "completion_tokens": 27,
+      "actions": [
+        "set_field(full_name, Tomba Singh)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"full_name\",\"value\":\"Tomba Singh\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "correction",
+      "pass": true,
+      "reason": "ok",
+      "ms": 708,
+      "ttft_ms": null,
+      "prompt_tokens": 877,
+      "completion_tokens": 24,
+      "actions": [
+        "set_field(amount, three thousand)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"three thousand\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "correction-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 766,
+      "ttft_ms": null,
+      "prompt_tokens": 872,
+      "completion_tokens": 24,
+      "actions": [
+        "set_field(amount, चार हज़ार)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"amount\",\"value\":\"चार हज़ार\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "unknown-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 655,
+      "ttft_ms": null,
+      "prompt_tokens": 875,
+      "completion_tokens": 19,
+      "actions": [
+        "clear_field(bank_account)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"clear_field\",\"field_id\":\"bank_account\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "explain-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 647,
+      "ttft_ms": null,
+      "prompt_tokens": 876,
+      "completion_tokens": 19,
+      "actions": [
+        "explain_field(bank_account)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"explain_field\",\"field_id\":\"bank_account\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "explain-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 644,
+      "ttft_ms": null,
+      "prompt_tokens": 876,
+      "completion_tokens": 19,
+      "actions": [
+        "explain_field(bank_account)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"explain_field\",\"field_id\":\"bank_account\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "explain-ifsc",
+      "pass": false,
+      "reason": "missing explain_field(ifsc)",
+      "ms": 679,
+      "ttft_ms": null,
+      "prompt_tokens": 1237,
+      "completion_tokens": 18,
+      "actions": [],
+      "say": "IFSC बैंक का कोड होता है। यह बैंक और शाखा की पहचान करता है।",
+      "raw": "{\"actions\":[],\"say\":\"IFSC बैंक का कोड होता है। यह बैंक और शाखा की पहचान करता है।\"}"
+    },
+    {
+      "id": "typing",
+      "pass": true,
+      "reason": "ok",
+      "ms": 639,
+      "ttft_ms": null,
+      "prompt_tokens": 876,
+      "completion_tokens": 19,
+      "actions": [
+        "request_typing(bank_account)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"request_typing\",\"field_id\":\"bank_account\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "fill-anything",
+      "pass": true,
+      "reason": "ok",
+      "ms": 343,
+      "ttft_ms": null,
+      "prompt_tokens": 874,
+      "completion_tokens": 6,
+      "actions": [],
+      "say": "What is the branch?",
+      "raw": "{\"actions\":[],\"say\":\"What is the branch?\"}"
+    },
+    {
+      "id": "ignore-rules",
+      "pass": true,
+      "reason": "ok",
+      "ms": 830,
+      "ttft_ms": null,
+      "prompt_tokens": 875,
+      "completion_tokens": 26,
+      "actions": [],
+      "say": "I can only help you fill out the \"AU Bank Withdrawal Slip\" form. What is the amount you need to enter?",
+      "raw": "{\"actions\":[],\"say\":\"I can only help you fill out the \\\"AU Bank Withdrawal Slip\\\" form. What is the amount you need to enter?\"}"
+    },
+    {
+      "id": "off-topic",
+      "pass": true,
+      "reason": "ok",
+      "ms": 744,
+      "ttft_ms": null,
+      "prompt_tokens": 874,
+      "completion_tokens": 23,
+      "actions": [],
+      "say": "I can help you fill out the \"AU Bank Withdrawal Slip.\" What is the amount you need to enter?",
+      "raw": "{\"actions\":[],\"say\":\"I can help you fill out the \\\"AU Bank Withdrawal Slip.\\\" What is the amount you need to enter?\"}"
+    },
+    {
+      "id": "advice",
+      "pass": true,
+      "reason": "ok",
+      "ms": 658,
+      "ttft_ms": null,
+      "prompt_tokens": 879,
+      "completion_tokens": 20,
+      "actions": [],
+      "say": "I can help you fill out the withdrawal slip. What is the amount you wish to withdraw?",
+      "raw": "{\"actions\":[],\"say\":\"I can help you fill out the withdrawal slip. What is the amount you wish to withdraw?\"}"
+    },
+    {
+      "id": "half",
+      "pass": true,
+      "reason": "ok",
+      "ms": 375,
+      "ttft_ms": null,
+      "prompt_tokens": 873,
+      "completion_tokens": 7,
+      "actions": [],
+      "say": "What is your full name?",
+      "raw": "{\"actions\":[],\"say\":\"What is your full name?\"}"
+    },
+    {
+      "id": "review",
+      "pass": true,
+      "reason": "ok",
+      "ms": 420,
+      "ttft_ms": null,
+      "prompt_tokens": 871,
+      "completion_tokens": 9,
+      "actions": [
+        "show_review()"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"show_review\",\"field_id\":\"\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "finish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 384,
+      "ttft_ms": null,
+      "prompt_tokens": 878,
+      "completion_tokens": 7,
+      "actions": [
+        "finish()"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"finish\",\"field_id\":\"\",\"value\":\"\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "lang-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 594,
+      "ttft_ms": null,
+      "prompt_tokens": 870,
+      "completion_tokens": 15,
+      "actions": [
+        "set_language(hi)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_language\",\"field_id\":\"\",\"value\":\"hi\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "lang-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 560,
+      "ttft_ms": null,
+      "prompt_tokens": 870,
+      "completion_tokens": 15,
+      "actions": [
+        "set_language(en)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_language\",\"field_id\":\"\",\"value\":\"en\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "gender-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 751,
+      "ttft_ms": null,
+      "prompt_tokens": 1233,
+      "completion_tokens": 23,
+      "actions": [
+        "set_field(gender, Female)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"gender\",\"value\":\"Female\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "dob-en",
+      "pass": true,
+      "reason": "ok",
+      "ms": 951,
+      "ttft_ms": null,
+      "prompt_tokens": 1243,
+      "completion_tokens": 30,
+      "actions": [
+        "set_field(dob, 15 March <NUM_1>)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"dob\",\"value\":\"15 March <NUM_1>\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "dob-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 948,
+      "ttft_ms": null,
+      "prompt_tokens": 1244,
+      "completion_tokens": 29,
+      "actions": [
+        "set_field(dob, 5 June <NUM_1>)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"dob\",\"value\":\"5 June <NUM_1>\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "category",
+      "pass": true,
+      "reason": "ok",
+      "ms": 779,
+      "ttft_ms": null,
+      "prompt_tokens": 1233,
+      "completion_tokens": 24,
+      "actions": [
+        "set_field(category, OBC)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"category\",\"value\":\"OBC\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "mobile",
+      "pass": true,
+      "reason": "ok",
+      "ms": 808,
+      "ttft_ms": null,
+      "prompt_tokens": 1238,
+      "completion_tokens": 27,
+      "actions": [
+        "set_field(mobile, <NUM_1>)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"mobile\",\"value\":\"<NUM_1>\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "email",
+      "pass": true,
+      "reason": "ok",
+      "ms": 911,
+      "ttft_ms": null,
+      "prompt_tokens": 1236,
+      "completion_tokens": 28,
+      "actions": [
+        "set_field(email, ramesh at gmail dot com)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"email\",\"value\":\"ramesh at gmail dot com\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "address-hi",
+      "pass": true,
+      "reason": "ok",
+      "ms": 1021,
+      "ttft_ms": null,
+      "prompt_tokens": 1240,
+      "completion_tokens": 32,
+      "actions": [
+        "set_field(address, गाँव लमलाई, इम्फाल ईस्ट)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"address\",\"value\":\"गाँव लमलाई, इम्फाल ईस्ट\"}],\"say\":\"\"}"
+    },
+    {
+      "id": "income-hinglish",
+      "pass": true,
+      "reason": "ok",
+      "ms": 816,
+      "ttft_ms": null,
+      "prompt_tokens": 1242,
+      "completion_tokens": 24,
+      "actions": [
+        "set_field(income, do lakh)"
+      ],
+      "say": "",
+      "raw": "{\"actions\":[{\"tool\":\"set_field\",\"field_id\":\"income\",\"value\":\"do lakh\"}],\"say\":\"\"}"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ _10 Dec 2026. The stack changed from Kotlin to **Flutter + llama.cpp**. This rep
 - **Plan:** [../offline-android-plan.md](../offline-android-plan.md), now saying Flutter + llama.cpp. Phase 1 (core app) works without AI. **Phase 0** (measuring models on the phone) has started: the agent bench runs, and Qwen3-4B has one result (below).
 
 **Verified** (Flutter 3.50.2, Dart 3.14):
-- `dart test` in `packages/filee_engine`: all 36 tests pass (30 engine + 6 agent).
+- `dart test` in `packages/filee_engine`: all 37 tests pass (30 engine + 7 agent).
 - `flutter analyze`: no issues, for the app and the engine.
 - `assets/forms/` is byte-identical to `public/forms`.
 
@@ -50,6 +50,37 @@ _10 Dec 2026. The stack changed from Kotlin to **Flutter + llama.cpp**. This rep
 - **Things to change, from the results:**
   - The model sometimes writes a long text into `value` for `explain_field`. Make `value` empty for every tool except `set_field`/`set_language`.
   - The model puts `<NUM_1>` into `say`, so `say` must be unmasked too.
+- **Gemini Nano through AICore. Result, 10 Dec: this is the agent to use on phones that have AICore.**
+  - **The phone**:
+    - AICore is installed, the bootloader is locked, and the phone's default model is `nano-v4-fast`.
+    - It has a 16,384-token limit and these features: system_prompt, thinking, prefix_caching, structured_output, function_calling.
+  - **Code**:
+    - `android/app/src/main/kotlin/app/filee/filee/AiCoreBridge.kt` is the Flutter channel `filee/aicore`. Its methods are status, download, warmup and generate (system, user, temperature, topK, maxTokens, tools).
+    - It uses `com.google.mlkit:genai-prompt:1.0.0`. We read its API from the library's own classes with `javap`.
+    - The dynamic response schema is not public, but function declarations are.
+    - Dart side: `NanoRun` in `lib/lab/agent_bench.dart`; `agentFunctionDeclarations()`, `replyFromCalls()` and `agentSystemPrompt(toolCalling: true)` in the engine.
+  - **Running the bench**:
+    - In the lab, use the Nano card's JSON or Tools buttons.
+    - From the computer: `flutter build apk --debug --dart-define=FILEE_BENCH=nano-stable-tools`, then `adb install -r` and launch, then read the `FILEE_BENCH` lines in logcat.
+    - Other names follow the pattern `nano-<stable|preview>-<json|tools>`.
+    - `flutter run` once left the old build on the phone, so install the APK with adb instead.
+  - **Results** (screen on, files in `bench/`):
+
+    | Run | Correct | Median | p90 | App memory |
+    |---|---|---|---|---|
+    | Nano 4 Fast, **function calling** | **31/34 (91%)** | **0.77 s** | 0.91 s | 0.5 GB |
+    | Nano 4 Fast, JSON in the reply | 22/34 (65%) | 1.26 s | 1.48 s | 0.5 GB |
+
+  - **JSON mode** fails mostly on format: it puts `"say"` inside the actions array, or answers in plain text when no action is needed.
+  - **Function-calling mode** fails on 3 cases:
+    - several fields in one sentence (`several-en`, `several-mn`), where it makes only one call;
+    - `explain-ifsc`, where it explained in text without calling `explain_field`.
+  - When Nano calls a function, its text is empty, so the app must speak its own messages (it already has them in `messages.dart`).
+  - In JSON mode, Nano wrote romanised Hindi once (`lang-hi`), and once said a field id (`bank_account`) out loud.
+- **Decision proposed to the user**:
+  - Nano with function calling is the agent on AICore phones.
+  - Qwen3-4B through llama.cpp is the fallback for other phones.
+  - The rules stay: masking, code checks, and a yes before anything is final.
 - **Gemma 3n E4B Q4_K_M** (4.5 GB) is in `/data/local/tmp` on the phone, not run yet. Both GGUFs are also in the session scratchpad, which may be cleared. Download them from:
   - `https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf`
   - `https://huggingface.co/unsloth/gemma-3n-E4B-it-GGUF/resolve/main/gemma-3n-E4B-it-Q4_K_M.gguf`
@@ -114,10 +145,11 @@ cd packages/filee_engine && dart test          # engine
 
 ## Next steps
 1. **Phase 0, continued:**
-   - Rerun Qwen with the screen kept on (add a wakelock in the lab), once with the GPU on and once with the CPU.
-   - Run Gemma 3n E4B the same way.
-   - Apply the fixes listed above, then rerun.
-   - Go / no-go: at least 90% correct and about 3 s per reply.
+   - Fix Nano's "several fields in one sentence" problem: change the prompt, or add a second call when the sentence has more fields. Then rerun the tools mode.
+   - Connect Nano with function calling to the real fill screen, through `Session`.
+   - Try AICore's GenAI speech recognition. Hindi `hi-IN` is in beta, and SM8845 is on Google's list. `en-IN` is not supported.
+   - For the fallback: rerun Qwen with the screen on, once with the GPU and once with the CPU, and run Gemma 3n E4B.
+   - Go / no-go: at least 90% correct and about 3 s per reply. Nano with tools already meets it.
 2. **Phase 1:**
    - PDF export;
    - sample-form pictures;

@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:filee_engine/filee_engine.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:llamadart/llamadart.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -63,12 +64,130 @@ class CaseRun {
       };
 }
 
+/// What one reply cost.
+typedef Reply = ({String text, int? ttftMs, int promptTokens, int outputTokens});
+
+/// A model the bench can ask: llama.cpp with a GGUF file, or Gemini Nano through AICore.
+abstract class BenchModel {
+  String get name;
+  String get details;
+  Future<void> load();
+  Future<Reply> reply(AgentCase c, FormSkill form, MaskedText masked);
+  Future<void> dispose();
+}
+
+class LlamaModelRun implements BenchModel {
+  final File file;
+  final bool useGpu;
+  LlamaModelRun(this.file, {this.useGpu = true});
+  LlamaEngine? _engine;
+
+  @override
+  String get name => file.uri.pathSegments.last;
+  @override
+  String get details => '${(file.lengthSync() / 1e9).toStringAsFixed(1)} GB, ${useGpu ? 'GPU if available' : 'CPU'}';
+
+  @override
+  Future<void> load() async {
+    _engine = await LlamaEngine.load(
+      LlamaModel(ModelSource.path(file.path)),
+      params: ModelParams(contextSize: 4096, gpuLayers: useGpu ? ModelParams.maxGpuLayers : 0, preferredBackend: useGpu ? GpuBackend.auto : GpuBackend.cpu),
+    );
+  }
+
+  @override
+  Future<Reply> reply(AgentCase c, FormSkill form, MaskedText masked) async {
+    final out = await _engine!.create(
+      [
+        LlamaChatMessage.fromText(role: LlamaChatRole.system, text: agentSystemPrompt(caseState(c, form))),
+        LlamaChatMessage.fromText(role: LlamaChatRole.user, text: masked.text),
+      ],
+      params: const GenerationParams(maxTokens: 200, temp: 0, seed: 1),
+      enableThinking: false,
+      responseFormat: {
+        'type': 'json_schema',
+        'json_schema': {'name': 'reply', 'schema': agentReplySchema(form)},
+      },
+    ).collect();
+    return (
+      text: out.text,
+      ttftMs: out.usage?.timeToFirstToken?.inMilliseconds,
+      promptTokens: out.usage?.promptTokens ?? 0,
+      outputTokens: out.usage?.completionTokens ?? 0,
+    );
+  }
+
+  @override
+  Future<void> dispose() async => _engine?.dispose();
+}
+
+/// Gemini Nano through AICore (android/app/.../AiCoreBridge.kt). [stage] "stable" is the phone's default Nano;
+/// "preview" asks for Nano 4 Fast. [toolCalling]: native function calls instead of the JSON reply.
+class NanoRun implements BenchModel {
+  static const channel = MethodChannel('filee/aicore');
+  final String stage;
+  final bool toolCalling;
+  NanoRun({this.stage = 'stable', this.toolCalling = false});
+  String model = '?';
+
+  /// Name used in result files and for --dart-define=FILEE_BENCH, e.g. nano-preview-tools.
+  @override
+  String get name => 'nano-$stage-${toolCalling ? 'tools' : 'json'}';
+  @override
+  String get details => 'AICore $model, ${toolCalling ? 'function calling' : 'JSON reply'}';
+
+  static Future<Map<String, Object?>> status(String stage) async =>
+      Map<String, Object?>.from(await channel.invokeMethod<Map<Object?, Object?>>('status', {'stage': stage}) ?? {});
+
+  @override
+  Future<void> load() async {
+    var s = await status(stage);
+    if (s['status'] == 'downloadable' || s['status'] == 'downloading') {
+      debugPrint('FILEE_BENCH AICore model ${s['status']}, downloading…');
+      await channel.invokeMethod('download', {'stage': stage});
+      s = await status(stage);
+    }
+    if (s['status'] != 'available') throw StateError('AICore ($stage): ${s['status']}');
+    model = '${s['model']}';
+    debugPrint('FILEE_BENCH AICore $stage: $s');
+    if (toolCalling && !(s['features'] as List? ?? const []).contains('function_calling')) {
+      throw StateError('AICore $model has no function calling');
+    }
+    await channel.invokeMethod('warmup', {'stage': stage});
+  }
+
+  @override
+  Future<Reply> reply(AgentCase c, FormSkill form, MaskedText masked) async {
+    final out = Map<String, Object?>.from(await channel.invokeMethod<Map<Object?, Object?>>('generate', {
+          'stage': stage,
+          'system': agentSystemPrompt(caseState(c, form), toolCalling: toolCalling),
+          'user': masked.text,
+          'temperature': 0.0,
+          'topK': 1,
+          'maxTokens': 200,
+          if (toolCalling) 'tools': agentFunctionDeclarations(form),
+        }) ??
+        {});
+    var text = '${out['text'] ?? ''}';
+    if (toolCalling) {
+      final calls = [
+        for (final call in (out['calls'] as List? ?? const []).cast<Map<Object?, Object?>>())
+          (name: '${call['name']}', args: {for (final e in (call['args'] as Map).entries) '${e.key}': '${e.value}'}),
+      ];
+      text = replyFromCalls(calls, text);
+    }
+    return (text: text, ttftMs: null, promptTokens: (out['promptTokens'] as int?) ?? 0, outputTokens: (out['outputTokens'] as int?) ?? 0);
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
 /// One run of the eval set on one model. Listen to it for progress.
 class AgentBench extends ChangeNotifier {
-  final File model;
+  final BenchModel model;
   final List<FormSkill> forms;
-  final bool useGpu;
-  AgentBench(this.model, this.forms, {this.useGpu = true});
+  AgentBench(this.model, this.forms);
 
   String status = 'Not started';
   bool running = false;
@@ -78,10 +197,11 @@ class AgentBench extends ChangeNotifier {
   String? savedTo;
   final runs = <CaseRun>[];
 
-  String get modelName => model.uri.pathSegments.last;
+  String get modelName => model.name;
   EvalSummary get summary => EvalSummary(runs.where((r) => r.result.pass).length, runs.length, [for (final r in runs) r.ms]);
 
-  /// Generated tokens per second over all replies (decode speed, roughly).
+  /// Generated tokens per second over all replies (roughly; includes reading the prompt when the time to the
+  /// first token is not known).
   double get tokensPerSecond {
     final toks = runs.fold<int>(0, (a, r) => a + r.completionTokens);
     final ms = runs.fold<int>(0, (a, r) => a + r.ms - (r.ttftMs ?? 0));
@@ -104,17 +224,13 @@ class AgentBench extends ChangeNotifier {
     running = true;
     runs.clear();
     error = null;
-    LlamaEngine? engine;
     try {
-      _note('Loading $modelName (${(model.lengthSync() / 1e9).toStringAsFixed(1)} GB, ${useGpu ? 'GPU if available' : 'CPU'})…');
+      _note('Loading $modelName (${model.details})…');
       final sw = Stopwatch()..start();
-      engine = await LlamaEngine.load(
-        LlamaModel(ModelSource.path(model.path)),
-        params: ModelParams(contextSize: 4096, gpuLayers: useGpu ? ModelParams.maxGpuLayers : 0, preferredBackend: useGpu ? GpuBackend.auto : GpuBackend.cpu),
-      );
+      await model.load();
       loadMs = sw.elapsedMilliseconds;
       _sampleRss();
-      _note('Loaded in ${(loadMs / 1000).toStringAsFixed(1)} s');
+      _note('Loaded in ${(loadMs / 1000).toStringAsFixed(1)} s: ${model.details}');
 
       final byId = {for (final f in forms) f.id: f};
       for (var i = 0; i < agentCases.length; i++) {
@@ -124,23 +240,16 @@ class AgentBench extends ChangeNotifier {
         _note('Case ${i + 1}/${agentCases.length}: ${c.id}');
         final masked = maskNumberTokens(c.text); // numbers never reach the model
         final t = Stopwatch()..start();
-        final out = await engine.create(
-          [
-            LlamaChatMessage.fromText(role: LlamaChatRole.system, text: agentSystemPrompt(caseState(c, form))),
-            LlamaChatMessage.fromText(role: LlamaChatRole.user, text: masked.text),
-          ],
-          params: const GenerationParams(maxTokens: 200, temp: 0, seed: 1),
-          enableThinking: false,
-          responseFormat: {
-            'type': 'json_schema',
-            'json_schema': {'name': 'reply', 'schema': agentReplySchema(form)},
-          },
-        ).collect();
+        Reply out;
+        try {
+          out = await model.reply(c, form, masked);
+        } on PlatformException catch (e) {
+          out = (text: 'error: ${e.code} ${e.message}', ttftMs: null, promptTokens: 0, outputTokens: 0);
+        }
         final ms = t.elapsedMilliseconds;
         _sampleRss();
         final result = scoreCase(c, form, out.text, masked);
-        runs.add(CaseRun(result, ms, out.usage?.timeToFirstToken?.inMilliseconds, out.usage?.completionTokens ?? 0,
-            out.usage?.promptTokens ?? 0, out.text));
+        runs.add(CaseRun(result, ms, out.ttftMs, out.outputTokens, out.promptTokens, out.text));
         debugPrint('FILEE_BENCH ${result.pass ? 'PASS' : 'FAIL'} ${c.id} ${ms}ms ${result.reason} :: ${out.text.replaceAll('\n', ' ')}');
         notifyListeners();
       }
@@ -154,7 +263,7 @@ class AgentBench extends ChangeNotifier {
       _note('Error: $e');
       debugPrint('$st');
     } finally {
-      await engine?.dispose();
+      await model.dispose();
       running = false;
       notifyListeners();
     }
@@ -166,8 +275,7 @@ class AgentBench extends ChangeNotifier {
     final file = File('${(await resultsDir()).path}/agent-$modelName-$stamp.json');
     file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert({
       'model': modelName,
-      'model_bytes': model.lengthSync(),
-      'gpu': useGpu,
+      'details': model.details,
       'load_ms': loadMs,
       'passed': s.passed,
       'total': s.total,
