@@ -453,3 +453,5 @@ html.kiosk .mic { width: 54px; height: 54px; }
   .answers-card { position: static; box-shadow: none; border: 0; page-break-before: always; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.text-link { background: none; border: 0; padding: 12px 0 0; font: inherit; font-size: .95rem; color: var(--indigo-700); text-decoration: underline; cursor: pointer; }

@@ -4,8 +4,8 @@
   "description": "Fill any form by speaking. Upload a form or fetch one, answer by voice, get a filled copy to transcribe onto the paper form.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "test": "node tests/logic.test.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node tests/logic.test.js && node tests/agent.test.js"
   },
   "engines": { "node": ">=20" },
   "dependencies": {

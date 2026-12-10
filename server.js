@@ -2,6 +2,7 @@
 const express = require('express');
 const path = require('path');
 const { handleExtract, getKey } = require('./lib/extract');
+const { handleAgent } = require('./lib/agent');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -10,7 +11,12 @@ app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, mode: getKey() ? 'real' : 'demo' });
+  res.json({ ok: true, mode: getKey() ? 'real' : 'demo', agent: !!getKey() });
+});
+
+app.post('/api/agent', async (req, res) => {
+  const out = await handleAgent(req.body, req.ip);
+  res.status(out.status).json(out.json);
 });
 
 app.post('/api/extract', async (req, res) => {

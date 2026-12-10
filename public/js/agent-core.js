@@ -1,0 +1,311 @@
+// The voice agent's brain on the phone: masking, form skills, tool execution and the safety rules.
+// No DOM here (screen effects go through the `ui` object), so it is unit-tested in Node.
+//
+// Principle: the model suggests, this code decides. Every value is checked here, personal numbers
+// are masked before anything leaves the phone, and finishing needs the person's confirmation.
+import { validateAnswer, CONFIRM_TYPES, amountInWords, ageFromDob, todayDdMmYyyy, toAsciiDigits, parseCommand } from './format.js';
+
+const pickL = (obj, lang) => (obj && (obj[lang] || obj.en)) || '';
+
+// ---------- how each field is collected ----------
+const TYPED_TYPES = ['aadhaar', 'phone', 'ifsc', 'email'];
+export function inputMethod(field) {
+  if (field.input) return field.input;
+  if (TYPED_TYPES.includes(field.type)) return 'type';
+  if (/account/i.test(field.id)) return 'type';
+  if (field.type === 'choice') return 'choose';
+  return 'voice';
+}
+
+export const isAuto = (form, field) => !!field.derive
+  && (field.derive.as === 'today' || form.fields.some((g) => g.id === field.derive.from));
+
+export function derivedValue(field, answers) {
+  const d = field.derive;
+  if (!d) return '';
+  const kind = d.as || 'age';
+  if (kind === 'today') return todayDdMmYyyy();
+  const src = answers[d.from];
+  if (!src) return '';
+  if (kind === 'words') return amountInWords(src, { bare: !!d.bare, rupees: !!d.rupees }) || '';
+  const age = ageFromDob(src);
+  return age === null ? '' : String(age);
+}
+
+// ---------- what the agent is told about a form (no positions, no answers) ----------
+export function buildSkill(form, lang = 'en') {
+  if (!form) return null;
+  return {
+    id: form.id,
+    title: pickL(form.title, lang),
+    uploaded: form.id === 'uploaded',
+    fields: form.fields.map((f) => {
+      const s = { id: f.id, label: pickL(f.label, 'en') + (f.label && f.label.hi ? ` / ${f.label.hi}` : ''), type: f.type };
+      if (isAuto(form, f)) s.auto = true;
+      else s.input = inputMethod(f);
+      if (f.options) s.options = f.options.map((o) => o.en);
+      if (f.help) s.help = pickL(f.help, 'en');
+      return s;
+    }),
+    bring: (form.bring || []).map((b) => pickL(b, 'en')),
+    handSteps: (form.handSteps || []).map((h) => pickL(h.text, 'en')),
+  };
+}
+
+export function buildCatalog(forms) {
+  return forms.map((f) => ({ id: f.id, title: `${f.title.en} / ${f.title.hi}`, about: (f.keywords || []).slice(0, 5).join(', ') }));
+}
+
+// ---------- masking: personal numbers never leave the phone ----------
+// Runs of digits (Hindi digits too, with spaces or dashes between groups) of 4 or more digits, and emails,
+// become <NUM_1>, <EMAIL_1>. The real values stay in this map and are put back only inside set_fields.
+export class Masker {
+  constructor() { this.map = new Map(); this.n = {}; }
+  token(kind, value) {
+    for (const [k, v] of this.map) if (v === value && k.startsWith(`<${kind}_`)) return k;
+    this.n[kind] = (this.n[kind] || 0) + 1;
+    const k = `<${kind}_${this.n[kind]}>`;
+    this.map.set(k, value);
+    return k;
+  }
+  mask(text) {
+    let s = toAsciiDigits(String(text || ''));
+    s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, (m) => this.token('EMAIL', m));
+    s = s.replace(/\d(?:[ -]?\d){3,}/g, (m) => this.token('NUM', m.replace(/[ -]/g, '')));
+    return s;
+  }
+  unmask(value) {
+    return String(value || '').replace(/<(NUM|EMAIL)_\d+>/g, (k) => (this.map.has(k) ? this.map.get(k) : k));
+  }
+}
+
+// ---------- the session (one person, one form) ----------
+export function newSession(library) {
+  return {
+    library, form: null, answers: {}, typed: new Set(), confirmed: new Set(), unconfirmed: new Set(), skipped: new Set(),
+    review: 'not shown', awaiting: null, contents: [], masker: new Masker(), heard: [], lang: 'en',
+  };
+}
+
+export function openFormIn(session, form) {
+  session.form = form;
+  session.answers = {};
+  session.typed.clear(); session.confirmed.clear(); session.unconfirmed.clear(); session.skipped.clear();
+  session.review = 'not shown';
+  session.awaiting = null;
+  for (const f of form.fields) if (f.derive && f.derive.as === 'today') session.answers[f.id] = todayDdMmYyyy();
+}
+
+function recomputeDerived(session, changedId) {
+  for (const f of session.form.fields) {
+    if (f.derive && f.derive.from === changedId) {
+      const v = derivedValue(f, session.answers);
+      if (v) session.answers[f.id] = v; else delete session.answers[f.id];
+    }
+  }
+}
+
+export const needed = (session) => session.form
+  ? session.form.fields.filter((f) => !isAuto(session.form, f) && !session.skipped.has(f.id))
+  : [];
+export const missing = (session) => needed(session).filter((f) => !session.answers[f.id]);
+
+export function stateSummary(session) {
+  if (!session.form) return null;
+  const aw = session.awaiting;
+  return {
+    filled: needed(session).filter((f) => session.answers[f.id]).map((f) => f.id),
+    missing: missing(session).map((f) => f.id),
+    skipped: [...session.skipped],
+    unconfirmed: [...session.unconfirmed],
+    awaiting: aw ? `${aw.kind}${aw.ids ? ` (${aw.ids.join(', ')})` : ''}` : null,
+    review: session.review,
+  };
+}
+
+// ---------- checks ----------
+const REASONS = {
+  errEmpty: 'the value is empty', errDate: 'not a valid date', errFuture: 'a date of birth cannot be in the future',
+  errPhone: 'a mobile number has 10 digits and starts with 6, 7, 8 or 9', errAadhaar: 'an Aadhaar number has 12 digits',
+  errPincode: 'a PIN code has 6 digits', errEmail: 'not a valid email address', errIfsc: 'an IFSC code has 11 characters, like SBIN0001234',
+  errNumber: 'not a valid number', errName: 'not a valid name', errChoice: 'not one of the options',
+};
+const norm = (s) => toAsciiDigits(String(s || '')).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+
+// A name or text value must come from the person's own words (stops the model inventing names)
+export function grounded(value, heard) {
+  const said = norm(heard.join(' '));
+  const words = norm(value).split(' ').filter((w) => w.length >= 2);
+  if (!words.length) return true;
+  return words.some((w) => said.includes(w));
+}
+
+const ACCOUNT_RULE = (field, v) => (/account/i.test(field.id) && !/^\d{9,18}$/.test(v) ? 'an account number has 9 to 18 digits' : null);
+
+export function checkValue(session, field, rawValue, { typed = false } = {}) {
+  const value = session.masker.unmask(rawValue);
+  if (/<(NUM|EMAIL)_\d+>/.test(value)) return { ok: false, reason: 'that token is not in the person\'s message; pass the number as digits (for example 5000), or ask them' };
+  const r = validateAnswer(field, value);
+  if (!r.ok) return { ok: false, reason: REASONS[r.error] || 'not valid' };
+  const extra = ACCOUNT_RULE(field, r.value);
+  if (extra) return { ok: false, reason: extra };
+  if (!typed && ['name', 'text'].includes(field.type) && !grounded(value, session.heard)) {
+    return { ok: false, reason: 'the person did not say this; use only their own words' };
+  }
+  return { ok: true, value: r.value, needsConfirm: !typed && CONFIRM_TYPES.includes(field.type) };
+}
+
+export function setAnswer(session, field, value, { typed = false, needsConfirm = false } = {}) {
+  session.answers[field.id] = value;
+  session.skipped.delete(field.id);
+  if (typed) { session.typed.add(field.id); session.confirmed.add(field.id); session.unconfirmed.delete(field.id); }
+  else if (needsConfirm) { session.unconfirmed.add(field.id); session.confirmed.delete(field.id); }
+  if (session.review === 'confirmed') session.review = 'not shown'; // any change needs a fresh review
+  recomputeDerived(session, field.id);
+}
+
+// Yes / no inside a natural sentence: "haan sahi hai", "जी हाँ बिल्कुल", "no, it is wrong"
+const NO_WORDS = new Set(['no', 'nope', 'not', 'wrong', 'incorrect', 'nahi', 'nahin', 'nai', 'galat', 'नहीं', 'नही', 'ना', 'गलत', 'ग़लत']);
+const YES_WORDS = new Set(['yes', 'yeah', 'yep', 'ok', 'okay', 'correct', 'right', 'sure', 'confirm', 'haan', 'han', 'ha', 'ji', 'sahi', 'theek', 'thik', 'bilkul',
+  'हाँ', 'हां', 'हा', 'जी', 'सही', 'ठीक', 'बिल्कुल', 'बिलकुल', 'पक्का']);
+export function yesNo(text) {
+  const cmd = parseCommand(text);
+  if (cmd === 'yes' || cmd === 'no') return cmd;
+  const words = norm(text).split(' ');
+  if (words.length > 8) return null; // a long sentence is an answer, not a yes / no
+  if (words.some((w) => NO_WORDS.has(w))) return 'no';
+  if (words.some((w) => YES_WORDS.has(w))) return 'yes';
+  return null;
+}
+
+// ---------- the person's message, before it goes to the agent ----------
+// Handles yes / no locally when the app is waiting for a confirmation, so confirmations are enforced
+// by code. Returns the text to send (masked) with any app notes.
+export function prepareUserMessage(session, text) {
+  const raw = String(text || '').trim();
+  session.heard.push(raw);
+  if (session.heard.length > 6) session.heard.shift();
+  const cmd = yesNo(raw);
+  const notes = [];
+  const aw = session.awaiting;
+  if (aw && aw.kind === 'confirm') {
+    if (cmd === 'yes') {
+      aw.ids.forEach((id) => { session.unconfirmed.delete(id); session.confirmed.add(id); });
+      notes.push(`app: the person confirmed ${aw.ids.join(', ')}`);
+    } else if (cmd === 'no') {
+      aw.ids.forEach((id) => { delete session.answers[id]; session.unconfirmed.delete(id); recomputeDerived(session, id); });
+      notes.push(`app: the person said ${aw.ids.join(', ')} is wrong and it was cleared; if this message gives the new value, fill it now, otherwise ask for it`);
+    }
+    session.awaiting = null;
+  } else if (aw && aw.kind === 'review') {
+    if (cmd === 'yes' && !session.unconfirmed.size && !missing(session).length) {
+      session.review = 'confirmed';
+      notes.push('app: the person confirmed the review is correct; you may call finish');
+    }
+    session.awaiting = null;
+  }
+  const masked = session.masker.mask(raw);
+  return notes.length ? `${masked}\n[${notes.join('; ')}]` : masked;
+}
+
+// ---------- tools ----------
+// ui: { openForm(form), requestPhoto(), refresh(fieldId), openKeypad(field), showConfirm(fields),
+//       showGuide(field), setLang(lang), showReview(), finish() }  (may be async)
+// Returns { response, waiting }
+export async function execTool(session, name, args = {}, ui = {}) {
+  const field = (id) => session.form && session.form.fields.find((f) => f.id === id);
+  const noForm = { response: { error: 'no form is open; call open_form or request_photo first' } };
+  switch (name) {
+    case 'open_form': {
+      const form = session.library.find((f) => f.id === args.form_id);
+      if (!form) return { response: { error: `no form with id ${args.form_id}` } };
+      openFormIn(session, form);
+      await ui.openForm?.(form);
+      return { response: { ok: true, opened: form.title.en, ask_for: missing(session).map((f) => f.id) } };
+    }
+    case 'request_photo': {
+      session.awaiting = { kind: 'photo' };
+      await ui.requestPhoto?.();
+      return { response: { ok: true, note: 'camera opened; wait for the result' }, waiting: true };
+    }
+    case 'set_fields': {
+      if (!session.form) return noForm;
+      const results = [];
+      for (const item of Array.isArray(args.fields) ? args.fields : []) {
+        const f = field(item.field_id);
+        if (!f) { results.push({ field_id: item.field_id, status: 'rejected', reason: 'no such field' }); continue; }
+        if (isAuto(session.form, f)) { results.push({ field_id: f.id, status: 'rejected', reason: 'filled automatically' }); continue; }
+        const c = checkValue(session, f, item.value);
+        if (!c.ok) { results.push({ field_id: f.id, status: 'rejected', reason: c.reason }); continue; }
+        setAnswer(session, f, c.value, { needsConfirm: c.needsConfirm });
+        await ui.refresh?.(f.id);
+        results.push({ field_id: f.id, status: 'filled', needs_confirmation: c.needsConfirm || undefined });
+      }
+      return { response: { results, still_empty: missing(session).map((f) => f.id) } };
+    }
+    case 'clear_field': {
+      const f = field(args.field_id);
+      if (!f) return { response: { error: 'no such field' } };
+      delete session.answers[f.id];
+      session.unconfirmed.delete(f.id);
+      session.skipped.add(f.id);
+      recomputeDerived(session, f.id);
+      await ui.refresh?.(f.id);
+      return { response: { ok: true, still_empty: missing(session).map((x) => x.id) } };
+    }
+    case 'request_typing': {
+      const f = field(args.field_id);
+      if (!f) return session.form ? { response: { error: 'no such field' } } : noForm;
+      session.awaiting = { kind: 'typing', ids: [f.id] };
+      await ui.openKeypad?.(f);
+      return { response: { ok: true, note: 'keypad open; wait for the person to type' }, waiting: true };
+    }
+    case 'confirm_values': {
+      if (!session.form) return noForm;
+      const ids = (args.field_ids || []).filter((id) => session.answers[id] && field(id));
+      if (!ids.length) return { response: { error: 'none of these fields has a value to confirm' } };
+      session.awaiting = { kind: 'confirm', ids };
+      await ui.showConfirm?.(ids.map(field));
+      return { response: { ok: true, note: 'values shown and read aloud; wait for yes or no' }, waiting: true };
+    }
+    case 'show_find_guide': {
+      const f = field(args.field_id);
+      if (!f) return session.form ? { response: { error: 'no such field' } } : noForm;
+      await ui.showGuide?.(f);
+      return { response: { ok: true, guide: pickL(f.help, 'en') || 'no guide for this field' } };
+    }
+    case 'set_language': {
+      session.lang = args.lang === 'hi' ? 'hi' : 'en';
+      await ui.setLang?.(session.lang);
+      return { response: { ok: true } };
+    }
+    case 'show_review': {
+      if (!session.form) return noForm;
+      const empty = missing(session).map((f) => f.id);
+      if (empty.length) return { response: { refused: true, reason: 'these fields are still empty', fields: empty } };
+      if (session.unconfirmed.size) return { response: { refused: true, reason: 'confirm these first with confirm_values', fields: [...session.unconfirmed] } };
+      session.review = 'shown';
+      session.awaiting = { kind: 'review' };
+      await ui.showReview?.();
+      return { response: { ok: true, note: 'review shown; ask if everything is correct and wait' }, waiting: true };
+    }
+    case 'finish': {
+      if (!session.form) return noForm;
+      if (session.review !== 'confirmed') return { response: { refused: true, reason: 'the person has not confirmed the review yet; call show_review' } };
+      session.awaiting = null;
+      await ui.finish?.();
+      return { response: { ok: true, note: 'final form shown with the steps to do by hand' } };
+    }
+    default:
+      return { response: { error: `unknown tool ${name}` } };
+  }
+}
+
+// The keypad's Done button: typed values go straight onto the form and never reach the model
+export function typedValue(session, field, text) {
+  const c = checkValue(session, field, text, { typed: true });
+  if (!c.ok) return c;
+  setAnswer(session, field, c.value, { typed: true });
+  if (session.awaiting && session.awaiting.kind === 'typing') session.awaiting = null;
+  return { ok: true };
+}

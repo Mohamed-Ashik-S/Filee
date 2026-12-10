@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4338ca">
+  <title>Filee: talk to fill your form</title>
+  <meta name="description" content="Talk to Filee in Hindi or English and it fills your paper form.">
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/talk.css">
+</head>
+<body class="talk">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17h.01"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="top talk-top">
+    <a class="brand" href="index.html" aria-label="Filee home">
+      <span class="logo"><img src="logo.svg" alt="" width="40" height="40"></span>
+      <span class="brand-name">Filee</span>
+    </a>
+    <div class="top-right">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="hi" aria-pressed="false">हिं</button>
+      </div>
+      <button type="button" class="icon-btn" id="restart" data-t-title="restart" title="Start again"><svg class="ic"><use href="#i-restart"/></svg></button>
+    </div>
+  </header>
+
+  <main class="talk-main">
+    <section class="form-panel" aria-label="Your form">
+      <div class="form-empty" id="form-empty">
+        <svg class="ic big"><use href="#i-pen"/></svg>
+        <p data-t="noForm">Your form will appear here.</p>
+      </div>
+      <div class="paper" id="paper" hidden>
+        <canvas id="form-canvas"></canvas>
+      </div>
+      <p class="form-title" id="form-title" hidden></p>
+    </section>
+
+    <section class="chat" id="chat" aria-live="polite" aria-label="Conversation"></section>
+  </main>
+
+  <footer class="dock">
+    <p class="status" id="status" data-t="statusIdle">Turn on Wispr Flow and speak, or type.</p>
+    <form class="composer" id="composer" autocomplete="off">
+      <button type="button" class="orb" id="orb" data-t-title="micTitle" title="Speak (browser microphone)">
+        <span class="orb-ring"></span><svg class="ic"><use href="#i-mic"/></svg>
+      </button>
+      <input id="say" type="text" enterkeyhint="send" data-t-placeholder="placeholder" placeholder="Speak with Wispr Flow, or type here" aria-label="Your message">
+      <button type="submit" class="send" id="send" data-t-title="send" title="Send"><svg class="ic"><use href="#i-send"/></svg></button>
+    </form>
+  </footer>
+
+  <!-- Start: one tap so the phone allows sound -->
+  <div class="start" id="start">
+    <div class="start-card">
+      <img src="logo.svg" alt="" width="72" height="72">
+      <h1>Filee</h1>
+      <p class="start-line" data-t="startLine">Don't fill the form. Just talk to it.</p>
+      <div class="lang start-lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
+      </div>
+      <button type="button" class="primary big" id="start-btn"><svg class="ic"><use href="#i-mic"/></svg><span data-t="startBtn">Start talking</span></button>
+      <p class="start-note"><svg class="ic"><use href="#i-shield"/></svg><span data-t="privacy">What you say goes to an AI service to understand it. Numbers you type stay on this phone.</span></p>
+      <a class="start-alt" href="index.html#guided" data-t="guided">Prefer step by step? Use guided mode</a>
+    </div>
+  </div>
+
+  <!-- Bottom sheet used for keypad, confirm, guide, photo, review and result -->
+  <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+  <section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-grip"></div>
+    <h2 id="sheet-title"></h2>
+    <div id="sheet-body"></div>
+  </section>
+
+  <input type="file" id="photo-camera" accept="image/*" capture="environment" hidden>
+  <input type="file" id="photo-pick" accept="image/*" hidden>
+
+  <script type="module" src="js/talk.js"></script>
+</body>
+</html>

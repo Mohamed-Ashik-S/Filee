@@ -2,3 +2,10 @@ node_modules/
 .env
 .vercel/
 *.log
+
+# Private planning notes (do not publish)
+build-plan.md
+core-idea.md
+finale-plan.md
+offline-android-plan.md
+voice-agent.md

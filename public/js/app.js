@@ -1056,8 +1056,11 @@ function init() {
   document.addEventListener('keydown', (e) => { if (e.key !== 'Tab' && e.key !== 'Shift') haltGuide(); }, true);
 
   $('brand').addEventListener('click', () => (state.voiceMethod ? showHome() : showLanding()));
-  $('landing-start').addEventListener('click', showLang); // opens the language screen, the first real step
-  $('landing-start2').addEventListener('click', showLang);
+  // Get started opens the voice agent; the step-by-step flow stays as "guided mode"
+  const toTalk = () => { location.href = 'talk.html'; };
+  $('landing-start').addEventListener('click', toTalk);
+  $('landing-start2').addEventListener('click', toTalk);
+  $('landing-guided').addEventListener('click', showLang);
   $('landing-how-btn').addEventListener('click', () => $('landing-how').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   $('lang-back').addEventListener('click', showLanding);
 
@@ -1125,7 +1128,7 @@ function init() {
   window.addEventListener('resize', () => { if (!$('screen-fill').hidden) updateLens(); });
 
   applyLanguage('en');
-  showLanding();
+  if (location.hash === '#guided') showLang(); else showLanding();
 }
 
 init();
