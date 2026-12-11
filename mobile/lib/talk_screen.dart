@@ -51,6 +51,12 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   ui.Image? formImage;
   String? highlightId;
   bool started = false, busy = false, sheetOpen = false;
+  // In-screen panel (confirm, review, guide, photo, result). Not a pop-up, so the text box keeps
+  // focus and the Wispr Flow button stays on screen.
+  String panelTitle = '';
+  Widget Function(BuildContext ctx)? panelBody;
+  VoidCallback? panelDismiss;
+  bool get anyOpen => sheetOpen || panelBody != null;
   Mood mood = Mood.idle;
   final queue = <String>[];
   List<String> pendingSpeech = [];
@@ -99,7 +105,32 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
 
   void closeSheet() {
     if (sheetOpen && mounted) { Navigator.of(context).pop(); sheetOpen = false; }
+    if (panelBody != null && mounted) setState(() { panelBody = null; panelDismiss = null; });
   }
+
+  void openPanel(String title, Widget Function(BuildContext ctx) body, {VoidCallback? onDismiss}) {
+    if (sheetOpen && mounted) { Navigator.of(context).pop(); sheetOpen = false; }
+    setState(() { panelTitle = title; panelBody = body; panelDismiss = onDismiss; });
+    focus.requestFocus();
+  }
+
+  Widget _panel() => Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
+        margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE0E4FF), width: 1.5),
+            boxShadow: const [BoxShadow(color: Color(0x26312E81), blurRadius: 24, offset: Offset(0, -4))]),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 6, 8, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(child: Text(panelTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+              IconButton(onPressed: () { final d = panelDismiss; closeSheet(); d?.call(); }, icon: const Icon(Icons.close)),
+            ]),
+            Padding(padding: const EdgeInsets.only(right: 8), child: panelBody!(context)),
+          ]),
+        ),
+      );
 
   Future<T?> openSheet<T>(String title, Widget Function(BuildContext ctx) body, {VoidCallback? onDismiss}) async {
     closeSheet();
@@ -150,7 +181,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
 
   @override
   Future<void> requestPhoto() async {
-    openSheet(t('photoTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    openPanel(t('photoTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(t('photoWhy'), style: const TextStyle(color: Colors.black54)),
       const SizedBox(height: 14),
       FilledButton.icon(onPressed: () { closeSheet(); _photo(ImageSource.camera); }, icon: const Icon(Icons.photo_camera), label: Text(t('takePhoto'))),
@@ -217,7 +248,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   @override
   Future<void> showConfirm(List<FieldDef> fields) async {
     setState(() => highlightId = fields.first.id);
-    openSheet(t('confirmTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    openPanel(t('confirmTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final f in fields)
         Container(
           margin: const EdgeInsets.only(bottom: 10),
@@ -241,7 +272,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   @override
   Future<void> showGuide(FieldDef f) async {
     setState(() => highlightId = f.id);
-    openSheet('${t('guideTitle')}: ${f.label.of(lang)}', (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    openPanel('${t('guideTitle')}: ${f.label.of(lang)}', (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(f.help?.of(lang) ?? '', style: const TextStyle(fontSize: 17)),
       const SizedBox(height: 14),
       FilledButton(onPressed: closeSheet, child: Text(t('close'))),
@@ -255,7 +286,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Future<void> showReview() async {
     setState(() => highlightId = null);
     final s = session!;
-    openSheet(t('reviewTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    openPanel(t('reviewTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       formView(),
       const SizedBox(height: 12),
       for (final f in s.form!.fields)
@@ -283,7 +314,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     setState(() => highlightId = null);
     final s = session!;
     final glow = s.form!.handSteps.map((h) => h.box).whereType<Box>().toList();
-    openSheet(t('resultTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    openPanel(t('resultTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       formView(glow: glow),
       if (s.form!.handSteps.isNotEmpty) ...[
         const SizedBox(height: 12),
@@ -324,7 +355,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     final pick = await ImagePicker().pickImage(source: src, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
     if (pick == null) { session!.awaiting = null; send('[app: the person did not take a photo]', hidden: true); return; }
     final bytes = await pick.readAsBytes();
-    openSheet(t('photoTitle'), (ctx) => Row(children: [const CircularProgressIndicator(), const SizedBox(width: 14), Expanded(child: Text(t('reading')))]));
+    openPanel(t('photoTitle'), (ctx) => Row(children: [const CircularProgressIndicator(), const SizedBox(width: 14), Expanded(child: Text(t('reading')))]));
     sayAloud([t('reading')]);
     try {
       final out = await api.extract('data:image/jpeg;base64,${base64Encode(bytes)}');
@@ -411,7 +442,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   /// The app, not the model, makes sure spoken numbers get confirmed and typed fields get the keypad
   Future<void> _enforceNextStep(String said) async {
     final s = session!;
-    if (s.form == null || s.awaiting != null || sheetOpen) return;
+    if (s.form == null || s.awaiting != null || anyOpen) return;
     if (s.unconfirmed.isNotEmpty) {
       final ids = s.unconfirmed.toList();
       s.awaiting = Awaiting('confirm', ids);
@@ -436,7 +467,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     final tx = text.trim();
     if (tx.isEmpty || session == null) return;
     if (busy) { queue.add(tx); return; }
-    if (!hidden && sheetOpen) {
+    if (!hidden && anyOpen) {
       closeSheet();
       final k = session!.awaiting?.kind;
       if (k == 'typing' || k == 'photo') session!.awaiting = null;
@@ -524,6 +555,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
             itemBuilder: (ctx, i) => i == msgs.length ? const _Bubble(Msg('fillyyy', '…')) : _Bubble(msgs[i]),
           ),
         ),
+        if (panelBody != null) _panel(),
         Container(
           color: Colors.white,
           padding: EdgeInsets.fromLTRB(10, 6, 10, 10 + MediaQuery.of(context).padding.bottom),
