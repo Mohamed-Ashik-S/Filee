@@ -1,0 +1,327 @@
+{
+  "id": "bank-account",
+  "title": {
+    "en": "Bank Account Opening",
+    "hi": "बैंक खाता खोलना"
+  },
+  "keywords": [
+    "bank",
+    "account",
+    "savings",
+    "current account",
+    "open account",
+    "बैंक",
+    "खाता",
+    "अकाउंट",
+    "खाता खोलना"
+  ],
+  "sample": true,
+  "bring": [
+    {
+      "en": "Aadhaar card",
+      "hi": "आधार कार्ड"
+    },
+    {
+      "en": "Your mobile phone",
+      "hi": "आपका मोबाइल फ़ोन"
+    },
+    {
+      "en": "A passport-size photograph",
+      "hi": "एक पासपोर्ट साइज़ फ़ोटो"
+    }
+  ],
+  "image": "forms/bank-account.svg",
+  "fields": [
+    {
+      "id": "full_name",
+      "type": "name",
+      "label": {
+        "en": "Full name",
+        "hi": "पूरा नाम"
+      },
+      "question": {
+        "en": "What is your full name?",
+        "hi": "आपका पूरा नाम क्या है?"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.1491,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "father_name",
+      "type": "name",
+      "label": {
+        "en": "Father's / spouse's name",
+        "hi": "पिता / जीवनसाथी का नाम"
+      },
+      "question": {
+        "en": "What is your father's or spouse's name?",
+        "hi": "आपके पिता या जीवनसाथी का नाम क्या है?"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.2104,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "dob",
+      "type": "date",
+      "label": {
+        "en": "Date of birth",
+        "hi": "जन्म तिथि"
+      },
+      "question": {
+        "en": "When were you born? Say the day, month and year.",
+        "hi": "आपका जन्म कब हुआ था? दिन, महीना और साल बताइए।"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.2716,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "gender",
+      "type": "choice",
+      "label": {
+        "en": "Gender",
+        "hi": "लिंग"
+      },
+      "question": {
+        "en": "Are you male, female or other?",
+        "hi": "आप पुरुष हैं, महिला हैं या अन्य?"
+      },
+      "options": [
+        {
+          "en": "Male",
+          "hi": "पुरुष",
+          "aliases": [
+            "male",
+            "man",
+            "boy",
+            "purush",
+            "पुरुष",
+            "आदमी",
+            "लड़का"
+          ]
+        },
+        {
+          "en": "Female",
+          "hi": "महिला",
+          "aliases": [
+            "female",
+            "woman",
+            "girl",
+            "mahila",
+            "stri",
+            "महिला",
+            "औरत",
+            "स्त्री",
+            "लड़की"
+          ]
+        },
+        {
+          "en": "Other",
+          "hi": "अन्य",
+          "aliases": [
+            "other",
+            "third gender",
+            "anya",
+            "अन्य",
+            "दूसरा"
+          ]
+        }
+      ],
+      "box": {
+        "x": 0.36,
+        "y": 0.3328,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "mobile",
+      "type": "phone",
+      "label": {
+        "en": "Mobile number",
+        "hi": "मोबाइल नंबर"
+      },
+      "question": {
+        "en": "What is your mobile number?",
+        "hi": "आपका मोबाइल नंबर क्या है?"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.394,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "aadhaar",
+      "type": "aadhaar",
+      "label": {
+        "en": "Aadhaar number",
+        "hi": "आधार संख्या"
+      },
+      "question": {
+        "en": "What is your 12 digit Aadhaar number?",
+        "hi": "आपका 12 अंकों का आधार नंबर क्या है?"
+      },
+      "help": {
+        "en": "A 12-digit number on the front of your Aadhaar card, below your photo.",
+        "hi": "आपके आधार कार्ड के आगे, फ़ोटो के नीचे छपा 12 अंकों का नंबर।"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.4553,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "address",
+      "type": "text",
+      "label": {
+        "en": "Address",
+        "hi": "पता"
+      },
+      "question": {
+        "en": "What is your full address?",
+        "hi": "आपका पूरा पता क्या है?"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.5165,
+        "w": 0.6,
+        "h": 0.0863
+      }
+    },
+    {
+      "id": "pincode",
+      "type": "pincode",
+      "label": {
+        "en": "PIN code",
+        "hi": "पिन कोड"
+      },
+      "question": {
+        "en": "What is your 6 digit PIN code?",
+        "hi": "आपका 6 अंकों का पिन कोड क्या है?"
+      },
+      "help": {
+        "en": "A 6-digit number at the end of your address on your Aadhaar card, or on any letter sent to your home.",
+        "hi": "आपके आधार कार्ड पर पते के अंत में या घर आई किसी चिट्ठी पर छपा 6 अंकों का नंबर।"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.6232,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "occupation",
+      "type": "text",
+      "label": {
+        "en": "Occupation",
+        "hi": "व्यवसाय"
+      },
+      "question": {
+        "en": "What work do you do?",
+        "hi": "आप क्या काम करते हैं?"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.6845,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "nominee",
+      "type": "name",
+      "label": {
+        "en": "Nominee name",
+        "hi": "नामित व्यक्ति का नाम"
+      },
+      "question": {
+        "en": "Who is your nominee? Say their full name.",
+        "hi": "आपका नामित व्यक्ति कौन है? उनका पूरा नाम बताइए।"
+      },
+      "help": {
+        "en": "Someone you trust who should receive the money if something happens to you, for example your spouse or child.",
+        "hi": "वह भरोसेमंद व्यक्ति जिसे आपको कुछ होने पर पैसा मिले, जैसे आपके जीवनसाथी या बच्चा।"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.7457,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "account_type",
+      "type": "choice",
+      "label": {
+        "en": "Account type",
+        "hi": "खाते का प्रकार"
+      },
+      "question": {
+        "en": "Do you want a savings account or a current account?",
+        "hi": "आप बचत खाता चाहते हैं या चालू खाता?"
+      },
+      "options": [
+        {
+          "en": "Savings",
+          "hi": "बचत",
+          "aliases": [
+            "savings",
+            "saving",
+            "bachat",
+            "बचत"
+          ]
+        },
+        {
+          "en": "Current",
+          "hi": "चालू",
+          "aliases": [
+            "current",
+            "chalu",
+            "चालू",
+            "करंट"
+          ]
+        }
+      ],
+      "box": {
+        "x": 0.36,
+        "y": 0.8069,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    },
+    {
+      "id": "deposit",
+      "type": "number",
+      "label": {
+        "en": "Initial deposit (Rs.)",
+        "hi": "शुरुआती जमा (रु.)"
+      },
+      "question": {
+        "en": "How much money will you deposit to start?",
+        "hi": "शुरू करने के लिए आप कितने रुपये जमा करेंगे?"
+      },
+      "box": {
+        "x": 0.36,
+        "y": 0.8681,
+        "w": 0.6,
+        "h": 0.0408
+      }
+    }
+  ]
+}

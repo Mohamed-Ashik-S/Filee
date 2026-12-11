@@ -1,0 +1,531 @@
+{
+  "id": "manipur-old-age-pension",
+  "title": {
+    "en": "Manipur Old Age Pension",
+    "hi": "मणिपुर वृद्धावस्था पेंशन"
+  },
+  "keywords": [
+    "manipur",
+    "pension",
+    "old age",
+    "old-age",
+    "senior citizen",
+    "elderly",
+    "मणिपुर",
+    "पेंशन",
+    "वृद्धावस्था",
+    "बुढ़ापा",
+    "वृद्ध"
+  ],
+  "sample": false,
+  "badges": false,
+  "image": "forms/manipur-old-age-pension.jpg",
+  "source": {
+    "name": "Government of Manipur, Department of Social Welfare: Application form for Manipur Old Age Pension Scheme",
+    "url": "https://www.socialwelfare.mn.gov.in/media/filer_public/4b/e2/4be2b004-5bf9-4d2c-8d04-107b0c1002cf/moap_forms.pdf"
+  },
+  "fields": [
+    {
+      "id": "full_name",
+      "type": "name",
+      "label": {
+        "en": "Name of the applicant",
+        "hi": "आवेदक का नाम"
+      },
+      "question": {
+        "en": "What is your full name?",
+        "hi": "आपका पूरा नाम क्या है?"
+      },
+      "box": {
+        "x": 0.30406,
+        "y": 0.19124,
+        "w": 0.30574,
+        "h": 0.01782
+      }
+    },
+    {
+      "id": "gender",
+      "type": "choice",
+      "label": {
+        "en": "Gender",
+        "hi": "लिंग"
+      },
+      "question": {
+        "en": "Are you male, female or transgender?",
+        "hi": "आप पुरुष हैं, महिला हैं या ट्रांसजेंडर?"
+      },
+      "box": {
+        "x": 0.6938,
+        "y": 0.1948,
+        "w": 0.26374,
+        "h": 0.02019
+      },
+      "options": [
+        {
+          "en": "Male",
+          "hi": "पुरुष",
+          "aliases": [
+            "male",
+            "man",
+            "boy",
+            "purush",
+            "पुरुष",
+            "आदमी",
+            "लड़का"
+          ]
+        },
+        {
+          "en": "Female",
+          "hi": "महिला",
+          "aliases": [
+            "female",
+            "woman",
+            "girl",
+            "mahila",
+            "stri",
+            "महिला",
+            "औरत",
+            "स्त्री",
+            "लड़की"
+          ]
+        },
+        {
+          "en": "Transgender",
+          "hi": "ट्रांसजेंडर",
+          "aliases": [
+            "transgender",
+            "trans",
+            "third gender",
+            "other",
+            "ट्रांसजेंडर",
+            "अन्य"
+          ]
+        }
+      ],
+      "optionBoxes": {
+        "Male": {
+          "x": 0.6938,
+          "y": 0.19599,
+          "w": 0.0252,
+          "h": 0.01425
+        },
+        "Female": {
+          "x": 0.79291,
+          "y": 0.19599,
+          "w": 0.0252,
+          "h": 0.01425
+        },
+        "Transgender": {
+          "x": 0.93234,
+          "y": 0.19599,
+          "w": 0.0252,
+          "h": 0.01425
+        }
+      }
+    },
+    {
+      "id": "father_name",
+      "type": "name",
+      "label": {
+        "en": "Father's / husband's name",
+        "hi": "पिता / पति का नाम"
+      },
+      "question": {
+        "en": "What is your father's or husband's name?",
+        "hi": "आपके पिता या पति का नाम क्या है?"
+      },
+      "box": {
+        "x": 0.31918,
+        "y": 0.21499,
+        "w": 0.49557,
+        "h": 0.01782
+      }
+    },
+    {
+      "id": "address",
+      "type": "text",
+      "label": {
+        "en": "Full address",
+        "hi": "पूरा पता"
+      },
+      "question": {
+        "en": "What is your full address?",
+        "hi": "आपका पूरा पता क्या है?"
+      },
+      "box": {
+        "x": 0.22847,
+        "y": 0.24588,
+        "w": 0.68372,
+        "h": 0.02019
+      },
+      "cells": 14,
+      "rows": [
+        {
+          "x": 0.22847,
+          "y": 0.24588,
+          "w": 0.68372,
+          "h": 0.02019
+        },
+        {
+          "x": 0.22847,
+          "y": 0.27438,
+          "w": 0.68372,
+          "h": 0.02019
+        }
+      ],
+      "help": {
+        "en": "Write it the way it is printed on your Aadhaar card.",
+        "hi": "इसे वैसे ही बताइए जैसे आपके आधार कार्ड पर लिखा है।"
+      }
+    },
+    {
+      "id": "pincode",
+      "type": "pincode",
+      "label": {
+        "en": "Pin code",
+        "hi": "पिन कोड"
+      },
+      "question": {
+        "en": "What is your 6 digit PIN code?",
+        "hi": "आपका 6 अंकों का पिन कोड क्या है?"
+      },
+      "box": {
+        "x": 0.22847,
+        "y": 0.30645,
+        "w": 0.29398,
+        "h": 0.02019
+      },
+      "cells": 6,
+      "help": {
+        "en": "A 6-digit number at the end of your address on your Aadhaar card, or on any letter sent to your home.",
+        "hi": "आपके आधार कार्ड पर पते के अंत में या घर आई किसी चिट्ठी पर छपा 6 अंकों का नंबर।"
+      }
+    },
+    {
+      "id": "category",
+      "type": "choice",
+      "label": {
+        "en": "Category",
+        "hi": "श्रेणी"
+      },
+      "question": {
+        "en": "Is your category SC, ST, OBC, Minority or General?",
+        "hi": "आपकी श्रेणी एससी, एसटी, ओबीसी, अल्पसंख्यक या सामान्य है?"
+      },
+      "box": {
+        "x": 0.23686,
+        "y": 0.34565,
+        "w": 0.60308,
+        "h": 0.02019
+      },
+      "options": [
+        {
+          "en": "SC",
+          "hi": "अनुसूचित जाति",
+          "aliases": [
+            "sc",
+            "scheduled caste",
+            "अनुसूचित जाति",
+            "एससी"
+          ]
+        },
+        {
+          "en": "ST",
+          "hi": "अनुसूचित जनजाति",
+          "aliases": [
+            "st",
+            "scheduled tribe",
+            "अनुसूचित जनजाति",
+            "एसटी"
+          ]
+        },
+        {
+          "en": "OBC",
+          "hi": "ओबीसी",
+          "aliases": [
+            "obc",
+            "other backward",
+            "ओबीसी"
+          ]
+        },
+        {
+          "en": "Minority",
+          "hi": "अल्पसंख्यक",
+          "aliases": [
+            "minority",
+            "अल्पसंख्यक"
+          ]
+        },
+        {
+          "en": "General",
+          "hi": "सामान्य",
+          "aliases": [
+            "general",
+            "samanya",
+            "सामान्य",
+            "जनरल"
+          ]
+        }
+      ],
+      "optionBoxes": {
+        "SC": {
+          "x": 0.23686,
+          "y": 0.34565,
+          "w": 0.04872,
+          "h": 0.02019
+        },
+        "ST": {
+          "x": 0.34774,
+          "y": 0.34565,
+          "w": 0.0504,
+          "h": 0.02019
+        },
+        "OBC": {
+          "x": 0.46869,
+          "y": 0.34565,
+          "w": 0.0504,
+          "h": 0.02019
+        },
+        "Minority": {
+          "x": 0.635,
+          "y": 0.34565,
+          "w": 0.0504,
+          "h": 0.02019
+        },
+        "General": {
+          "x": 0.79627,
+          "y": 0.34565,
+          "w": 0.04368,
+          "h": 0.02019
+        }
+      },
+      "help": {
+        "en": "Your caste or category certificate shows it. If you are not sure, tap “I don’t have this”. The office will confirm it.",
+        "hi": "आपके जाति या श्रेणी प्रमाणपत्र पर लिखा होता है। पक्का न हो तो “मेरे पास नहीं है” दबाइए। कार्यालय पुष्टि कर लेगा।"
+      }
+    },
+    {
+      "id": "aadhaar",
+      "type": "aadhaar",
+      "label": {
+        "en": "Aadhaar number",
+        "hi": "आधार संख्या"
+      },
+      "question": {
+        "en": "What is your 12 digit Aadhaar number?",
+        "hi": "आपका 12 अंकों का आधार नंबर क्या है?"
+      },
+      "box": {
+        "x": 0.44181,
+        "y": 0.38247,
+        "w": 0.3511,
+        "h": 0.02138
+      },
+      "cells": 12,
+      "help": {
+        "en": "A 12-digit number on the front of your Aadhaar card, below your photo. You can also see it in the mAadhaar app.",
+        "hi": "आपके आधार कार्ड के आगे, फ़ोटो के नीचे छपा 12 अंकों का नंबर। यह mAadhaar ऐप में भी दिखता है।"
+      }
+    },
+    {
+      "id": "mobile",
+      "type": "phone",
+      "label": {
+        "en": "Mobile number",
+        "hi": "मोबाइल नंबर"
+      },
+      "question": {
+        "en": "What is your mobile number?",
+        "hi": "आपका मोबाइल नंबर क्या है?"
+      },
+      "box": {
+        "x": 0.35614,
+        "y": 0.40742,
+        "w": 0.21839,
+        "h": 0.019
+      }
+    },
+    {
+      "id": "email",
+      "type": "email",
+      "label": {
+        "en": "Email",
+        "hi": "ईमेल"
+      },
+      "question": {
+        "en": "What is your email address?",
+        "hi": "आपका ईमेल पता क्या है?"
+      },
+      "box": {
+        "x": 0.63836,
+        "y": 0.40504,
+        "w": 0.26878,
+        "h": 0.01782
+      },
+      "help": {
+        "en": "Optional. If you do not have an email address, tap “I don’t have this”.",
+        "hi": "वैकल्पिक। ईमेल न हो तो “मेरे पास नहीं है” दबाइए।"
+      }
+    },
+    {
+      "id": "bank_name",
+      "type": "text",
+      "label": {
+        "en": "Bank name and branch",
+        "hi": "बैंक का नाम और शाखा"
+      },
+      "question": {
+        "en": "What is your bank name and branch?",
+        "hi": "आपके बैंक का नाम और शाखा क्या है?"
+      },
+      "box": {
+        "x": 0.37294,
+        "y": 0.42642,
+        "w": 0.53421,
+        "h": 0.02019
+      },
+      "help": {
+        "en": "Written on the first page of your bank passbook, along with the branch name.",
+        "hi": "आपकी बैंक पासबुक के पहले पन्ने पर शाखा के नाम के साथ लिखा होता है।"
+      }
+    },
+    {
+      "id": "ifsc",
+      "type": "ifsc",
+      "label": {
+        "en": "IFSC code",
+        "hi": "आईएफ़एससी कोड"
+      },
+      "question": {
+        "en": "What is the IFSC code of your bank branch? It is on your passbook.",
+        "hi": "आपके बैंक शाखा का आईएफ़एससी कोड क्या है? यह पासबुक पर लिखा होता है।"
+      },
+      "box": {
+        "x": 0.22847,
+        "y": 0.45612,
+        "w": 0.53589,
+        "h": 0.02138
+      },
+      "cells": 11,
+      "help": {
+        "en": "An 11-character code like SBIN0001234. Look on the first page of your passbook, or on a cheque, near the branch name. If you cannot find it, tap “I don’t have this”: the bank branch can tell you in a minute.",
+        "hi": "SBIN0001234 जैसा 11 अक्षरों का कोड। पासबुक के पहले पन्ने पर या चेक पर शाखा के नाम के पास देखिए। न मिले तो “मेरे पास नहीं है” दबाइए: बैंक शाखा एक मिनट में बता देगी।"
+      },
+      "helpOpen": true
+    },
+    {
+      "id": "bank_account",
+      "type": "number",
+      "label": {
+        "en": "Account number",
+        "hi": "खाता संख्या"
+      },
+      "question": {
+        "en": "What is your bank account number?",
+        "hi": "आपका बैंक खाता नंबर क्या है?"
+      },
+      "box": {
+        "x": 0.22511,
+        "y": 0.49294,
+        "w": 0.61652,
+        "h": 0.02138
+      },
+      "cells": 16,
+      "help": {
+        "en": "On the first page of your passbook or on a cheque. It is not the 16 digits on your ATM card.",
+        "hi": "पासबुक के पहले पन्ने पर या चेक पर लिखा होता है। यह ATM कार्ड पर छपे 16 अंक नहीं हैं।"
+      },
+      "helpOpen": true
+    },
+    {
+      "id": "dob",
+      "type": "date",
+      "label": {
+        "en": "Date of birth",
+        "hi": "जन्म तिथि"
+      },
+      "question": {
+        "en": "When were you born? Say the day, month and year.",
+        "hi": "आपका जन्म कब हुआ था? दिन, महीना और साल बताइए।"
+      },
+      "box": {
+        "x": 0.23519,
+        "y": 0.53095,
+        "w": 0.32422,
+        "h": 0.02019
+      },
+      "cells": 8,
+      "help": {
+        "en": "As written on your Aadhaar card or school certificate.",
+        "hi": "जैसा आपके आधार कार्ड या स्कूल प्रमाणपत्र पर लिखा है।"
+      }
+    },
+    {
+      "id": "age",
+      "type": "number",
+      "label": {
+        "en": "Age",
+        "hi": "आयु"
+      },
+      "question": {
+        "en": "How old are you, in years?",
+        "hi": "आपकी उम्र कितने साल है?"
+      },
+      "box": {
+        "x": 0.78451,
+        "y": 0.53095,
+        "w": 0.08231,
+        "h": 0.02019
+      },
+      "cells": 2,
+      "derive": {
+        "from": "dob",
+        "as": "age"
+      }
+    },
+    {
+      "id": "income",
+      "type": "number",
+      "label": {
+        "en": "Annual income (Rs.)",
+        "hi": "वार्षिक आय (रु.)"
+      },
+      "question": {
+        "en": "What is your yearly income in rupees?",
+        "hi": "आपकी सालाना आय कितने रुपये है?"
+      },
+      "box": {
+        "x": 0.28222,
+        "y": 0.58084,
+        "w": 0.13775,
+        "h": 0.019
+      },
+      "help": {
+        "en": "Your family’s income for one year, in rupees. Your income certificate or ration card may show it. A fair estimate is fine; the office checks the certificate.",
+        "hi": "आपके परिवार की एक साल की आय, रुपयों में। आय प्रमाणपत्र या राशन कार्ड पर दिखती हो सकती है। अंदाज़ा चलेगा; कार्यालय प्रमाणपत्र जाँच लेगा।"
+      }
+    }
+  ],
+  "bring": [
+    {
+      "en": "Aadhaar card",
+      "hi": "आधार कार्ड"
+    },
+    {
+      "en": "Bank passbook (for the account number and IFSC code)",
+      "hi": "बैंक पासबुक (खाता संख्या और आईएफ़एससी कोड के लिए)"
+    },
+    {
+      "en": "Income certificate, or NFSA (ration) card",
+      "hi": "आय प्रमाणपत्र, या NFSA (राशन) कार्ड"
+    },
+    {
+      "en": "Age proof certificate",
+      "hi": "आयु प्रमाणपत्र"
+    },
+    {
+      "en": "Two passport-size photographs (for the paper form)",
+      "hi": "दो पासपोर्ट साइज़ फ़ोटो (कागज़ी फ़ॉर्म के लिए)"
+    }
+  ]
+}
