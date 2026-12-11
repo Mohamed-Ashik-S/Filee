@@ -63,7 +63,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Timer? autoSend;
   String lastText = '';
   String lang = 'en';
-  bool keyboard = false; // box stays active for Wispr Flow without the on-screen keyboard
+  bool keyboard = true; // Wispr Flow only shows its button while a keyboard is up
 
   String t(String k) => tr(lang, k);
 
@@ -416,6 +416,13 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
           if (r.waiting) waiting = true;
         }
         s.contents.add({'role': 'user', 'parts': responses});
+        // Fast path: the reply already came with the actions and nothing failed, so no second call
+        final allOk = responses.every((r) {
+          final res = (r['functionResponse'] as Map)['response'] as Map;
+          final results = (res['results'] as List?) ?? const [];
+          return !res.containsKey('error') && res['refused'] != true && results.every((x) => (x as Map)['status'] != 'rejected');
+        });
+        if (!waiting && allOk && texts.isNotEmpty) break;
         if (waiting) {
           if (texts.isEmpty && spoken.isEmpty) {
             final k = s.awaiting?.kind;

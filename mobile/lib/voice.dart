@@ -19,12 +19,30 @@ class Voice {
   final Map<String, Uint8List> _cache = {};
   bool _sttReady = false;
   int _token = 0;
-  bool aiVoice = true;
+  bool aiVoice = false; // phone voice by default: instant and free; the AI voice is a switch
+  final Map<String, Map<String, String>> _best = {};
 
   Future<void> init() async {
     await _tts.awaitSpeakCompletion(true);
-    await _tts.setSpeechRate(0.47);
+    await _tts.setSpeechRate(0.5);
+    // Pick the most natural voice the phone has: Google's "network" voices sound far better
+    try {
+      final voices = ((await _tts.getVoices) as List).cast<Map>();
+      for (final lang in ['hi', 'en']) {
+        final mine = voices.where((v) => '${v['locale']}'.toLowerCase().replaceAll('_', '-').startsWith('$lang-in')).toList();
+        int score(Map v) {
+          final n = '${v['name']}'.toLowerCase();
+          return (n.contains('network') ? 4 : 0) + ('${v['quality']}'.contains('high') || '${v['quality']}' == '400' ? 2 : 0) + (n.contains('local') ? 1 : 0);
+        }
+        mine.sort((a, b) => score(b) - score(a));
+        if (mine.isNotEmpty) _best[lang] = {'name': '${mine.first['name']}', 'locale': '${mine.first['locale']}'};
+      }
+    } catch (_) {}
+    // ignore: avoid_print
+    print('Fillyyy voices: $_best');
   }
+
+  String voiceFor(String lang) => _best[lang]?['name'] ?? 'default';
 
   static String langOf(String text, String appLang) {
     if (RegExp('[ऀ-ॿ]').hasMatch(text)) return 'hi';
@@ -63,6 +81,7 @@ class Voice {
 
   Future<void> _phoneVoice(String text, String lang) async {
     await _tts.setLanguage(lang == 'hi' ? 'hi-IN' : 'en-IN');
+    if (_best[lang] != null) await _tts.setVoice(_best[lang]!);
     await _tts.speak(text);
   }
 
