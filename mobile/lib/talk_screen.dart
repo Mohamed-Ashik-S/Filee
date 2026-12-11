@@ -63,6 +63,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Timer? autoSend;
   String lastText = '';
   String lang = 'en';
+  bool keyboard = false; // box stays active for Wispr Flow without the on-screen keyboard
 
   String t(String k) => tr(lang, k);
 
@@ -500,6 +501,12 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     focus.requestFocus();
   }
 
+  void _toggleKeyboard() {
+    setState(() => keyboard = !keyboard);
+    focus.unfocus();
+    Future.delayed(const Duration(milliseconds: 120), () => focus.requestFocus());
+  }
+
   Future<void> _mic() async {
     await interrupt();
     if (voice.listening) { await voice.stopListening(); return; }
@@ -531,6 +538,17 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         surfaceTintColor: Colors.white,
         title: const _Brand(),
         actions: [
+          IconButton(
+            tooltip: voice.aiVoice ? 'Natural voice on (small cost)' : 'Natural voice off (phone voice, free)',
+            onPressed: () {
+              setState(() => voice.aiVoice = !voice.aiVoice);
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                duration: const Duration(seconds: 2),
+                content: Text(voice.aiVoice ? 'Natural AI voice on' : 'Phone voice (free)'),
+              ));
+            },
+            icon: Icon(voice.aiVoice ? Icons.record_voice_over : Icons.voice_over_off, color: voice.aiVoice ? indigo : Colors.grey),
+          ),
           _langToggle(),
           IconButton(onPressed: _restart, icon: const Icon(Icons.refresh), tooltip: 'Start again'),
         ],
@@ -572,6 +590,8 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
                   autofocus: true,
                   minLines: 1,
                   maxLines: 3,
+                  keyboardType: keyboard ? TextInputType.text : TextInputType.none,
+                  showCursor: true,
                   textInputAction: TextInputAction.send,
                   onChanged: _onChanged,
                   onSubmitted: (_) => _submit(),
@@ -585,7 +605,11 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              IconButton(
+                tooltip: 'Keyboard',
+                onPressed: _toggleKeyboard,
+                icon: Icon(keyboard ? Icons.keyboard_hide : Icons.keyboard, color: indigo),
+              ),
               IconButton.filled(onPressed: _submit, icon: const Icon(Icons.send), style: IconButton.styleFrom(backgroundColor: indigo, minimumSize: const Size(48, 48))),
             ]),
           ]),

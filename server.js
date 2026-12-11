@@ -3,6 +3,7 @@ const express = require('express');
 const path = require('path');
 const { handleExtract, getKey } = require('./lib/extract');
 const { handleAgent } = require('./lib/agent');
+const { handleTts } = require('./lib/tts');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -16,6 +17,12 @@ app.get('/api/health', (req, res) => {
 
 app.post('/api/agent', async (req, res) => {
   const out = await handleAgent(req.body, req.ip);
+  res.status(out.status).json(out.json);
+});
+
+app.post('/api/tts', async (req, res) => {
+  const out = await handleTts(req.body, req.ip);
+  if (out.audio) return res.type('audio/wav').send(out.audio);
   res.status(out.status).json(out.json);
 });
 
