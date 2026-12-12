@@ -1,6 +1,6 @@
 # Handoff: Filee / Fillyyy
 
-Context for continuing this work in another session. Written 12 Dec 2026, on branch `finale`.
+Context for continuing this work in another session. Written 12 Dec 2026, on branch `finale`; the last section was added on `claude/loop-reliability`.
 The finale of the Scaler x Wispr Flow hackathon ("India Runs on Voice") is **13 Dec 2026**, with a demo on an Android phone. From now on, fix bugs before adding features.
 
 ## What the product is
@@ -81,6 +81,49 @@ Built without the define file, the app uses the laptop server instead (`adb reve
 - Find-it guides are text only. App icon is Flutter's default. Web pages still say "Filee".
 - Hindi number words beyond simple ones (for example "दस हज़ार") are not parsed by the local checks.
 - `finale` is not merged into `main`, so the live site still shows the Round 2 version.
+
+## Context from the Claude sessions (12 Dec 2026, evening)
+Added so the work can continue in Claude Code. Everything above still holds; this section says where the branches stand and what was discussed but not built.
+
+### Branch state
+- `finale` is the demo build for 13 Dec. Leave it alone unless ashik says to merge.
+- `claude/loop-reliability` = `finale` plus three pieces of work. **None of it has been tried on a real phone yet.** ashik decides when it goes into `finale`.
+  1. **Loop reliability** (both agent cores, `public/js/agent-core.js` and `mobile/lib/agent_core.dart`, used by `talk.js` and `talk_screen.dart`):
+     - Every function call gets a `functionResponse`, even when the tool throws (`runTools`); a call left without an answer is closed before the next request (`closeDanglingCalls`).
+     - The chat sent to the model is trimmed to the last 40 entries and 30,000 characters (`compactContents`). It cuts only at a plain person or app turn, so a call is never split from its answer, and adds a short note that earlier turns were dropped.
+     - The keypad opens from `request_typing`. If the model forgets, the app opens it only by the fixed rule in `nextTypedField`: the first empty field in form order is typed and the person hasn't closed that keypad. Known gap: if the model asks about a later field out of order, the rule still opens the keypad for the first empty typed field.
+     - A turn never ends silent: `silentTurnLine` picks a line from the screen's own words (en and hi).
+  2. **Fillyyy Test on GitHub Actions**: see "Building the app on GitHub" above (separate app id and name, artifact `fillyyy-test-apk` kept 1 day, Gemini key typed into the app and kept on the phone, no key in the repo or APK, a step fails the build if anything like a key is inside).
+  3. **Reply and speak in the person's language**: the instructions in `lib/agent.js` (exported to `mobile/assets/agent/config.json`) say to reply in the language and script of the latest message, Hinglish gets Hindi in Devanagari, a borrowed English word (Aadhaar, PIN) doesn't switch the language, and `[app: ...]` notes don't change it. The app then picks the voice from the reply's letters (`mobile/lib/script_lang.dart`, `Voice.plan` in `voice.dart`), with the fallbacks listed under "Behaviour that must not break". Tests: `mobile/test/script_lang_test.dart`.
+- To continue in Claude Code: `git fetch origin && git checkout claude/loop-reliability && git pull`. A push to this branch that touches `mobile/**` builds a new Fillyyy Test APK.
+
+### Known open issue: forms read from a photo get no derive rules
+Built-in forms carry `derive` rules (`as: today`, age from date of birth, amount in words from the amount). The photo reader's output (`cleanForm` in `lib/gemini.js` and `mobile/lib/gemini.dart`) never sets `derive`, so on a scanned form the date is asked instead of suggested as today, and the amount in words isn't filled.
+
+Proposed fix, **not approved yet**: "skills" in three layers.
+1. Field rules: date (suggest today), amount in words (from the amount), age (from date of birth), and so on, matched by field type and label.
+2. Form kinds: bank withdrawal or deposit slip first (date = today suggested, amount in words derived), then others.
+3. Exact forms: the built-in form JSONs as they are now.
+
+Also discussed: per-form tutorials or find-it guides for hard fields (IFSC, category), written ahead of time rather than generated.
+
+### Cleanup plan (keep our own loop, no framework)
+1. Rules as shared data used by both JS and Dart, instead of the same logic written twice in `public/js/agent-core.js` and `mobile/lib/agent_core.dart`.
+2. Move the loop out of `talk_screen.dart` into a class that tests can drive.
+3. One tool registry for both.
+4. Layered instructions (base, form kind, exact form).
+
+Before the finale only a narrow step 1 for bank slips was considered; the rest is for after. Plan doc: https://claude.ai/artifact/82NAvoHxFUNHmXHrXkkyeM (may be visible only to ashik).
+
+Framework view: keep the own loop. If a framework is ever wanted, Genkit for Dart. For calling Gemini from the APK without a key inside it, Firebase AI Logic.
+
+### UI redesign (designs only, no code yet)
+Designs page: https://claude.ai/artifact/RQS2NRkD5yHeZBrL9P3PfX. ashik hasn't picked one or said to build it. Shortlist: Soft Bento, or Aura (push-to-talk), with the Aurora Blend gradient `#FFE3E8`, `#E7D6FF`, `#C6CFFF`, `#8EB7FF` on AI parts and dark plum text. Constraint: Wispr Flow only types into a focused text field with the keyboard up, so a centre push-to-talk button has to use the phone's speech recognition, with Wispr one tap away. Keep confirm, review and result as in-screen panels.
+
+### Finale (Sun 13 Dec)
+- Check-in 7:30 to 7:45 AM at the Scaler campus, then a 5-hour build sprint.
+- Round 1 (mentors): build depth 50%, live reliability 20%, voice-first 15%, user fit 15%. Round 2 (top 15, jury): problem and market, competitive edge, technical depth, risks, 25% each.
+- Security: the laptop-built APK has the key inside, so don't share it. Rotate the key after the finale and set a spending cap in Google AI Studio.
 
 ## Working agreements
 - Do not add "Co-Authored-By" or any AI attribution to commits or PRs.
