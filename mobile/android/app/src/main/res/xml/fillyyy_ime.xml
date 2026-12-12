@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Fillyyy keyboard: a slim strip, so Wispr Flow sees a keyboard and shows its button,
+     while almost all of the screen stays free. Digits get a small pad. -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:supportsSwitchingToNextInputMethod="true" />

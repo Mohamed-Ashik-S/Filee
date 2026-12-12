@@ -234,6 +234,34 @@ Map<String, double>? _toBox(Map item) {
 
 String _str(dynamic v, [String fallback = '']) => v is String && v.trim().isNotEmpty ? v.trim() : fallback;
 
+// Field skills (same rules as applyFieldSkills in lib/gemini.js): cash-count rows are dropped,
+// today's date is filled, the amount in words follows the amount, age follows the date of birth.
+final _skipLabel = RegExp(r'denomin|\bnotes?\b|\bcoins?\b|\bcount\b|\bpcs\b|pieces|for (bank|office) use|cashier|signature|नोट|सिक्के|हस्ताक्षर', caseSensitive: false);
+final _numberOnlyLabel = RegExp(r'^\s*(₹|rs\.?)?\s*\d{1,4}\s*(x|×|\*)?\s*$', caseSensitive: false);
+final _todayLabel = RegExp(r'date|दिनांक|तारीख|तिथि', caseSensitive: false);
+final _notTodayLabel = RegExp(r'birth|dob|जन्म|issue|expir|valid|join|retire|marriage|death|from|till|since', caseSensitive: false);
+final _wordsLabel = RegExp(r'words|शब्दों|pay to me|sum of|rupees.*only', caseSensitive: false);
+final _amountLabel = RegExp(r'amount|rupees|\brs\b|₹|राशि|रुपये|total', caseSensitive: false);
+final _ageLabel = RegExp(r'^\s*(age|आयु|उम्र)\b', caseSensitive: false);
+final _dobLabel = RegExp(r'birth|dob|जन्म', caseSensitive: false);
+
+List<Map<String, dynamic>> applyFieldSkills(List<Map<String, dynamic>> fields) {
+  String en(Map f) => '${(f['label'] as Map)['en']}';
+  final kept = fields.where((f) => !_skipLabel.hasMatch(en(f)) && !_numberOnlyLabel.hasMatch(en(f))).toList();
+  final amount = kept.where((f) => f['type'] == 'number' && _amountLabel.hasMatch(en(f)) && !_wordsLabel.hasMatch(en(f))).firstOrNull;
+  final dob = kept.where((f) => f['type'] == 'date' && _dobLabel.hasMatch(en(f))).firstOrNull;
+  for (final f in kept) {
+    if (f['type'] == 'date' && _todayLabel.hasMatch(en(f)) && !_notTodayLabel.hasMatch(en(f))) {
+      f['derive'] = {'as': 'today'};
+    } else if (amount != null && f != amount && f['type'] != 'number' && _wordsLabel.hasMatch(en(f))) {
+      f['derive'] = {'from': amount['id'], 'as': 'words', 'bare': true, 'rupees': true};
+    } else if (dob != null && f['type'] == 'number' && _ageLabel.hasMatch(en(f))) {
+      f['derive'] = {'from': dob['id'], 'as': 'age'};
+    }
+  }
+  return kept.isEmpty ? fields : kept;
+}
+
 Map<String, dynamic> cleanForm(Map<String, dynamic> raw) {
   final list = raw['fields'];
   if (list is! List || list.isEmpty) throw GeminiError('no fields were found in the photo');
@@ -284,5 +312,5 @@ Map<String, dynamic> cleanForm(Map<String, dynamic> raw) {
   }
   if (fields.isEmpty) throw GeminiError('no usable fields were found in the photo');
   final title = _str(raw['title_en'], 'Uploaded form');
-  return {'id': 'uploaded', 'title': {'en': title, 'hi': _str(raw['title_hi'], title)}, 'keywords': <String>[], 'fields': fields};
+  return {'id': 'uploaded', 'title': {'en': title, 'hi': _str(raw['title_hi'], title)}, 'keywords': <String>[], 'fields': applyFieldSkills(fields)};
 }

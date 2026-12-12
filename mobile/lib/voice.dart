@@ -12,6 +12,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'api.dart';
+import 'say.dart';
 import 'script_lang.dart';
 
 class Voice {
@@ -134,7 +135,7 @@ class Voice {
   /// Speak lines one after another. A newer call (or stop) cancels older ones.
   Future<void> say(List<String> lines, String appLang, {void Function(bool speaking)? onState}) async {
     final token = ++_token;
-    final parts = plan(lines, appLang);
+    final parts = plan(lines.map(speakable).toList(), appLang);
     if (parts.isEmpty) return;
     onState?.call(true);
     Future<Uint8List?>? next = aiVoice ? _fetch(parts[0].$1, parts[0].$2) : null;

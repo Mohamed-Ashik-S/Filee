@@ -170,5 +170,14 @@ const call = (name, args = {}) => ({ functionCall: { name, args } });
     assert.deepStrictEqual(t2.spoken, ['Opened.', 'Sorry, which form?']);
   });
 
+  await test('a name field whose id contains "account" is spoken, not an account number', async () => {
+    const holder = { id: 'name_of_the_account_holder', type: 'name' };
+    assert.strictEqual(A.inputMethod(holder), 'voice');
+    assert.strictEqual(A.inputMethod({ id: 'type_of_account', type: 'text' }), 'voice');
+    assert.strictEqual(A.inputMethod({ id: 'account_no', type: 'number' }), 'type');
+    assert.strictEqual(A.inputMethod({ id: 'savings_account_number', type: 'text' }), 'type');
+  });
+
   console.log(`\n${passed} loop tests passed`);
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => { console.error(e); process.exit(1); 
+});

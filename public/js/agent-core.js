@@ -9,10 +9,16 @@ const pickL = (obj, lang) => (obj && (obj[lang] || obj.en)) || '';
 
 // ---------- how each field is collected ----------
 const TYPED_TYPES = ['aadhaar', 'phone', 'ifsc', 'email'];
+// The account NUMBER only: "Account holder name", "Type of account" and the like are not numbers
+export function isAccountNumber(field) {
+  return (field.type === 'number' || field.type === 'text')
+    && /account/i.test(field.id) && !/name|holder|type|branch/i.test(field.id);
+}
+
 export function inputMethod(field) {
   if (field.input) return field.input;
   if (TYPED_TYPES.includes(field.type)) return 'type';
-  if (/account/i.test(field.id)) return 'type';
+  if (isAccountNumber(field)) return 'type';
   if (field.type === 'choice') return 'choose';
   return 'voice';
 }
@@ -181,7 +187,7 @@ export function grounded(value, heard) {
   return words.some((w) => { const k = skeleton(w); return k && saidSk.some((h) => soundsLike(k, h)); });
 }
 
-const ACCOUNT_RULE = (field, v) => (/account/i.test(field.id) && !/^\d{9,18}$/.test(v) ? 'an account number has 9 to 18 digits' : null);
+const ACCOUNT_RULE = (field, v) => (isAccountNumber(field) && !/^\d{9,18}$/.test(v) ? 'an account number has 9 to 18 digits' : null);
 
 export function checkValue(session, field, rawValue, { typed = false } = {}) {
   const value = session.masker.unmask(rawValue);

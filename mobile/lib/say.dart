@@ -36,6 +36,17 @@ String spokenDate(String value, String lang) {
   return '${int.parse(m[1]!)} ${names[int.parse(m[2]!) - 1]} ${m[3]}';
 }
 
+/// Words the phone voice reads badly, said the way a person would: "Rs." and "₹" become rupees
+/// (the voice spells "Rs" as "R S"). Hindi lines get रुपये.
+String speakable(String line) {
+  final hindi = RegExp('[ऀ-ॿ]').hasMatch(line);
+  final word = hindi ? 'रुपये' : 'rupees';
+  return line
+      .replaceAllMapped(RegExp(r'\(\s*(?:Rs\.?|₹|INR)\s*\)', caseSensitive: false), (_) => hindi ? '(रुपये में)' : 'in rupees')
+      .replaceAllMapped(RegExp(r'(?:\bRs\.?|₹|\bINR\b)\s*(\d[\d,]*)', caseSensitive: false), (m) => '${m[1]} $word')
+      .replaceAllMapped(RegExp(r'(?:\bRs\b\.?|₹|\bINR\b)', caseSensitive: false), (_) => word);
+}
+
 String spokenValue(FieldDef f, String value, String lang) {
   if (value.isEmpty) return '';
   if (isAmount(f)) return spokenAmount(value, lang);

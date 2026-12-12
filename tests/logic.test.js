@@ -260,6 +260,19 @@ const test = (name, fn) => { fn(); passed++; console.log('ok  -', name); };
     assert.strictEqual(form.fields[2].options.length, 2);
     assert.throws(() => cleanForm({ fields: [] }));
     assert.throws(() => cleanForm('nonsense'));
+    const b = [100, 100, 200, 200];
+    const slip = cleanForm({ fields: [
+      { label_en: 'Date', type: 'date', box_2d: b }, { label_en: 'Amount (Rs.)', type: 'number', box_2d: b },
+      { label_en: 'Please pay to me of Rupees', type: 'text', box_2d: b }, { label_en: '500', type: 'number', box_2d: b },
+      { label_en: 'Denomination', type: 'number', box_2d: b }, { label_en: 'Date of Birth', type: 'date', box_2d: b },
+      { label_en: 'Age', type: 'number', box_2d: b },
+    ] }).fields;
+    const d = Object.fromEntries(slip.map((x) => [x.id, x.derive || null]));
+    assert.deepStrictEqual(Object.keys(d), ['date', 'amount_rs', 'please_pay_to_me_of_rupees', 'date_of_birth', 'age']);
+    assert.deepStrictEqual(d.date, { as: 'today' });
+    assert.strictEqual(d.please_pay_to_me_of_rupees.from, 'amount_rs');
+    assert.strictEqual(d.date_of_birth, null);
+    assert.deepStrictEqual(d.age, { from: 'date_of_birth', as: 'age' });
   });
 
   test('no key means demo mode', async () => {

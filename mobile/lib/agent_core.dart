@@ -7,10 +7,15 @@ import 'models.dart';
 
 // ---------- how each field is collected ----------
 const _typedTypes = ['aadhaar', 'phone', 'ifsc', 'email'];
+/// The account NUMBER only: "Account holder name", "Type of account" and the like are not numbers
+bool isAccountNumber(FieldDef f) => (f.type == 'number' || f.type == 'text')
+    && RegExp('account', caseSensitive: false).hasMatch(f.id)
+    && !RegExp('name|holder|type|branch', caseSensitive: false).hasMatch(f.id);
+
 String inputMethod(FieldDef f) {
   if (f.input != null) return f.input!;
   if (_typedTypes.contains(f.type)) return 'type';
-  if (RegExp('account', caseSensitive: false).hasMatch(f.id)) return 'type';
+  if (isAccountNumber(f)) return 'type';
   if (f.type == 'choice') return 'choose';
   return 'voice';
 }
@@ -222,7 +227,7 @@ ValueCheck checkValue(Session s, FieldDef f, String raw, {bool typed = false}) {
   }
   final r = validateAnswer(f, value);
   if (!r.ok) return ValueCheck.bad(_reasons[r.error] ?? 'not valid', r.error);
-  if (RegExp('account', caseSensitive: false).hasMatch(f.id) && !RegExp(r'^\d{9,18}$').hasMatch(r.value)) {
+  if (isAccountNumber(f) && !RegExp(r'^\d{9,18}$').hasMatch(r.value)) {
     return const ValueCheck.bad('an account number has 9 to 18 digits', 'account');
   }
   final textLike = f.type == 'name' || f.type == 'text';

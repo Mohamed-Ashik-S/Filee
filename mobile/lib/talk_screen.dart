@@ -122,12 +122,25 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   void closeSheet() {
     if (sheetOpen && mounted) { Navigator.of(context).pop(); sheetOpen = false; }
     if (panelBody != null && mounted) setState(() { panelBody = null; panelDismiss = null; });
+    raiseKeyboard();
+  }
+
+  /// Wispr Flow shows its button only while the text box is focused with the phone keyboard up.
+  /// After our number keypad or a panel closes, focus alone may not bring the keyboard back, so ask
+  /// for it explicitly (unless the person hid it with the keyboard button, or our keypad is open).
+  void raiseKeyboard() {
+    if (!mounted || !keyboard) return;
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (!mounted || sheetOpen || !keyboard) return;
+      focus.requestFocus();
+      SystemChannels.textInput.invokeMethod('TextInput.show');
+    });
   }
 
   void openPanel(String title, Widget Function(BuildContext ctx) body, {VoidCallback? onDismiss}) {
     if (sheetOpen && mounted) { Navigator.of(context).pop(); sheetOpen = false; }
     setState(() { panelTitle = title; panelBody = body; panelDismiss = onDismiss; });
-    focus.requestFocus();
+    raiseKeyboard();
   }
 
   Widget _panel() => Container(
@@ -169,7 +182,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     final wasOpen = sheetOpen;
     sheetOpen = false;
     if (wasOpen && r == null) onDismiss?.call();
-    if (mounted) focus.requestFocus();
+    raiseKeyboard();
     return r;
   }
 
@@ -385,6 +398,17 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     });
   }
 
+  // The "Scan a form" button: the same picture guide and spoken tips as asking by voice
+  Future<void> _scanButton() async {
+    if (busy) return;
+    await interrupt();
+    session!.awaiting = const Awaiting('photo');
+    await requestPhoto();
+    final tips = pendingSpeech;
+    pendingSpeech = [];
+    sayAloud(tips);
+  }
+
   // ---------- photo of a new form ----------
   Future<void> _photo(ImageSource src) async {
     await interrupt();
@@ -446,7 +470,9 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
           fastPath: true,
           onSay: (said) => addMsg('fillyyy', said));
       spoken = turn.spoken;
-      await _followReplyLanguage(spoken);
+      // "yes" or "all correct" (often a button tap) never switches the screen to another language
+      final last = s.heard.isEmpty ? '' : s.heard.last;
+      if (yesNo(last) == null || hasDevanagari(last)) await _followReplyLanguage(spoken);
     } on ApiError catch (e) {
       failed = true;
       if (e.code == 'bad_key') {
@@ -479,6 +505,11 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       addMsg('fillyyy', said);
       spoken.add(said);
       _addUserContent('[app: the app said to the person: "$said"]');
+    }
+    // The box on the form shows the field being asked now, not the one just filled
+    if (s.form != null && s.awaiting == null && !anyOpen) {
+      final next = missing(s);
+      setState(() => highlightId = next.isEmpty ? null : next.first.id);
     }
     final extra = pendingSpeech;
     pendingSpeech = [];
@@ -542,7 +573,41 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     input.clear();
     lastText = '';
     userSays(v);
-    focus.requestFocus();
+    raiseKeyboard();
+  }
+
+  // ---------- the Fillyyy keyboard (android FillyyyKeyboard.kt) ----------
+  static const _kbChannel = MethodChannel('fillyyy/keyboard');
+
+  Future<void> _keyboardSetup() async {
+    var enabled = false, current = false;
+    try {
+      final st = await _kbChannel.invokeMapMethod<String, dynamic>('status') ?? const {};
+      enabled = st['enabled'] == true;
+      current = st['current'] == true;
+    } catch (_) {}
+    if (!mounted) return;
+    Widget step(String label, bool done, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: done
+              ? OutlinedButton.icon(onPressed: onTap, icon: const Icon(Icons.check_circle, color: green), label: Text(label))
+              : FilledButton(onPressed: onTap, child: Text(label)),
+        );
+    openPanel(t('kbTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(current ? t('kbOn') : t('kbWhy'), style: const TextStyle(fontSize: 15)),
+      step(t('kbStep1'), enabled, () { closeSheet(); _kbChannel.invokeMethod('openSettings'); }),
+      step(t('kbStep2'), current, () { closeSheet(); _kbChannel.invokeMethod('pick'); }),
+    ]));
+  }
+
+  void _openWispr() {
+    setState(() => keyboard = true);
+    focus.unfocus();
+    Future.delayed(const Duration(milliseconds: 120), () {
+      if (!mounted) return;
+      focus.requestFocus();
+      SystemChannels.textInput.invokeMethod('TextInput.show');
+    });
   }
 
   void _toggleKeyboard() {
@@ -633,22 +698,12 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
+        titleSpacing: 12,
         title: const _Brand(),
         actions: [
-          if (Api.canChangeKey) IconButton(tooltip: t('keyButton'), onPressed: _askKey, icon: const Icon(Icons.key)),
-          IconButton(
-            tooltip: voice.aiVoice ? 'Natural voice on (small cost)' : 'Natural voice off (phone voice, free)',
-            onPressed: () {
-              setState(() => voice.aiVoice = !voice.aiVoice);
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                duration: const Duration(seconds: 2),
-                content: Text(voice.aiVoice ? 'Natural AI voice on' : 'Phone voice (free)'),
-              ));
-            },
-            icon: Icon(voice.aiVoice ? Icons.record_voice_over : Icons.voice_over_off, color: voice.aiVoice ? indigo : Colors.grey),
-          ),
           _langToggle(),
-          IconButton(onPressed: _restart, icon: const Icon(Icons.refresh), tooltip: 'Start again'),
+          IconButton(onPressed: _restart, icon: const Icon(Icons.refresh), tooltip: 'Start again', visualDensity: VisualDensity.compact),
+          _menu(),
         ],
       ),
       body: Column(children: [
@@ -657,10 +712,13 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x1A312E81), blurRadius: 18, offset: Offset(0, 6))]),
           child: s.form == null || formImage == null
-              ? Padding(padding: const EdgeInsets.all(10), child: Row(children: [const Icon(Icons.edit_document, color: indigo), const SizedBox(width: 10), Text(t('noForm'), style: const TextStyle(color: Colors.black54))]))
+              ? Padding(padding: const EdgeInsets.all(10), child: Row(children: [const Icon(Icons.edit_document, color: indigo), const SizedBox(width: 10), Expanded(child: Text(t('noForm'), style: const TextStyle(color: Colors.black54))), const SizedBox(width: 8), FilledButton.tonalIcon(onPressed: _scanButton, icon: const Icon(Icons.photo_camera), label: Text(t('scanForm')))]))
               : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   formView(maxHeight: MediaQuery.of(context).size.height * 0.3, highlight: highlightId),
-                  Padding(padding: const EdgeInsets.fromLTRB(4, 6, 4, 0), child: Text(s.form!.title.of(lang), style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Row(children: [
+                    Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(4, 6, 4, 0), child: Text(s.form!.title.of(lang), style: const TextStyle(fontWeight: FontWeight.w700)))),
+                    IconButton(tooltip: t('scanForm'), visualDensity: VisualDensity.compact, onPressed: _scanButton, icon: const Icon(Icons.photo_camera, color: indigo)),
+                  ]),
                 ]),
         ),
         Expanded(
@@ -676,7 +734,20 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
           color: Colors.white,
           padding: EdgeInsets.fromLTRB(10, 6, 10, 10 + MediaQuery.of(context).padding.bottom),
           child: Column(children: [
-            Text(status, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+            // Wispr Flow shows its own button only while the phone keyboard is up. When the keyboard
+            // is down, this one tap brings it (and with it the Wispr button) back.
+            if (MediaQuery.of(context).viewInsets.bottom == 0 && !sheetOpen)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: FilledButton.tonalIcon(
+                  onPressed: _openWispr,
+                  icon: const Icon(Icons.graphic_eq),
+                  label: Text(t('wisprTap'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 46), backgroundColor: const Color(0xFFEDE7FF), foregroundColor: const Color(0xFF4338CA)),
+                ),
+              )
+            else if (mood != Mood.idle || autoSend?.isActive == true)
+              Text(status, style: const TextStyle(fontSize: 13, color: Colors.black54)),
             const SizedBox(height: 6),
             Row(children: [
               _Orb(mood: mood, onTap: _mic),
@@ -703,16 +774,43 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Keyboard',
-                onPressed: _toggleKeyboard,
-                icon: Icon(keyboard ? Icons.keyboard_hide : Icons.keyboard, color: indigo),
-              ),
+              const SizedBox(width: 8),
               IconButton.filled(onPressed: _submit, icon: const Icon(Icons.send), style: IconButton.styleFrom(backgroundColor: indigo, minimumSize: const Size(48, 48))),
             ]),
           ]),
         ),
       ]),
+    );
+  }
+
+  // The less-used controls, so the top bar stays uncluttered
+  Widget _menu() {
+    PopupMenuItem<String> item(String value, IconData icon, String label) => PopupMenuItem(
+          value: value,
+          child: Row(children: [Icon(icon, color: indigo), const SizedBox(width: 12), Text(label)]),
+        );
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert),
+      onCanceled: raiseKeyboard,
+      onSelected: (v) {
+        switch (v) {
+          case 'key':
+            _askKey();
+          case 'fillyyyKeyboard':
+            _keyboardSetup();
+          case 'voice':
+            setState(() => voice.aiVoice = !voice.aiVoice);
+            raiseKeyboard();
+          case 'showHide':
+            _toggleKeyboard();
+        }
+      },
+      itemBuilder: (_) => [
+        if (Platform.isAndroid) item('fillyyyKeyboard', Icons.keyboard_alt_outlined, t('kbTitle')),
+        item('showHide', keyboard ? Icons.keyboard_hide : Icons.keyboard, t(keyboard ? 'kbHide' : 'kbShow')),
+        item('voice', voice.aiVoice ? Icons.check_box : Icons.check_box_outline_blank, t('aiVoice')),
+        if (Api.canChangeKey) item('key', Icons.key, t('keyButton')),
+      ],
     );
   }
 
@@ -778,9 +876,9 @@ class _Brand extends StatelessWidget {
   const _Brand();
   @override
   Widget build(BuildContext context) => const Row(mainAxisSize: MainAxisSize.min, children: [
-        _Logo(),
-        SizedBox(width: 10),
-        Text('Fillyyy', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 24, letterSpacing: -1)),
+        _Logo(size: 32),
+        SizedBox(width: 8),
+        Flexible(child: Text('Fillyyy', maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, letterSpacing: -1))),
       ]);
 }
 

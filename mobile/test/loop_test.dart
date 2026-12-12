@@ -171,4 +171,19 @@ void main() {
     final t2 = await agentTurn(s2, callModel: FakeModel(s2, [[say('Opened.'), call('open_form', {'form_id': 'nope'})], [say('Sorry, which form?')]]).call, ui: FakeUi(), fastPath: true);
     expect(t2.spoken, ['Opened.', 'Sorry, which form?']);
   });
+
+  test('a name field whose id contains "account" is spoken, not an account number', () {
+    FieldDef field(String id, String type) => FormDef.fromJson({
+          'id': 'uploaded', 'title': {'en': 'Slip'},
+          'fields': [{'id': id, 'type': type, 'label': {'en': id}, 'box': {'x': 0, 'y': 0, 'w': 1, 'h': 1}}],
+        }).fields.first;
+    final holder = field('name_of_the_account_holder', 'name');
+    expect(inputMethod(holder), 'voice');
+    final s = fresh();
+    s.heard.add('mohamed Ashik');
+    expect(checkValue(s, holder, 'mohamed Ashik').ok, true);
+    expect(inputMethod(field('type_of_account', 'text')), 'voice');
+    expect(inputMethod(field('account_no', 'number')), 'type');
+    expect(inputMethod(field('savings_account_number', 'text')), 'type');
+  });
 }
