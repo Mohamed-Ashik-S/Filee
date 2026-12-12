@@ -1,5 +1,7 @@
 # Project context for Claude Code
 
+**Current work (finale, from 8 Dec 2026): read `HANDOFF.md` first.** The notes below describe Round 2 and are out of date.
+
 Read `plan.md` first. It is the approved plan (features, stack, architecture, folder layout, form JSON format, timeline, checklist, risks).
 
 ## What this is
