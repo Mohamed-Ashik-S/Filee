@@ -2,13 +2,16 @@
 // - Built with a key (--dart-define-from-file=../.env): the phone calls Google directly, so it
 //   works anywhere with internet, without the laptop.
 // - Built without a key: it uses our Node server (which holds the key), for development over USB.
+// - Built on GitHub (ASK_FOR_KEY=true, no key inside): the person types their own key into the app
+//   once; it is kept on the phone and the phone calls Google directly, like the laptop build.
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'gemini.dart';
+import 'key_store.dart';
 
-const apiKey = String.fromEnvironment('GEMINI_API_KEY');
+const builtInKey = String.fromEnvironment('GEMINI_API_KEY');
 const apiBase = String.fromEnvironment('API_BASE', defaultValue: 'http://localhost:3000');
 
 class ApiError implements Exception {
@@ -21,9 +24,26 @@ class ApiError implements Exception {
 class Api {
   final http.Client _client = http.Client();
   GeminiDirect? _direct;
-  bool get direct => apiKey.isNotEmpty;
 
-  Future<GeminiDirect> _gemini() async => _direct ??= GeminiDirect(apiKey, jsonDecode(await rootBundle.loadString('assets/agent/config.json')) as Map<String, dynamic>);
+  // The key typed into the app, shared by every Api on this phone (screen and voice).
+  static String _typedKey = '';
+  static final KeyStore _store = KeyStore();
+  static String get _key => builtInKey.isNotEmpty ? builtInKey : _typedKey;
+
+  bool get direct => _key.isNotEmpty;
+  /// This build lets the person type in their own key.
+  static bool get canChangeKey => askForKey && builtInKey.isEmpty;
+  /// The person still has to type their key before anything works.
+  static bool get needsKey => canChangeKey && _typedKey.isEmpty;
+
+  static Future<void> loadKey() async { if (canChangeKey) _typedKey = await _store.load(); }
+  static Future<void> saveKey(String key) async { await _store.save(key); _typedKey = cleanKey(key); }
+  static Future<void> clearKey() async { await _store.clear(); _typedKey = ''; }
+
+  Future<GeminiDirect> _gemini() async {
+    if (_direct?.key != _key) _direct = GeminiDirect(_key, jsonDecode(await rootBundle.loadString('assets/agent/config.json')) as Map<String, dynamic>);
+    return _direct!;
+  }
 
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body, Duration timeout) async {
     http.Response res;
@@ -45,7 +65,7 @@ class Api {
     try {
       return await (await _gemini()).agent(body);
     } on GeminiError catch (e) {
-      throw ApiError(e.status == 400 || e.status == 403 ? 'bad_request' : 'model', e.message);
+      throw ApiError(e.badKey ? 'bad_key' : e.status == 400 || e.status == 403 ? 'bad_request' : 'model', e.message);
     }
   }
 
@@ -54,7 +74,7 @@ class Api {
     try {
       return await _agentOnce(body);
     } on ApiError catch (e) {
-      if (e.code == 'no_key' || e.code == 'bad_request') rethrow;
+      if (e.code == 'no_key' || e.code == 'bad_request' || e.code == 'bad_key') rethrow;
       return _agentOnce(body);
     }
   }
@@ -64,7 +84,12 @@ class Api {
     if (!direct) {
       return _post('/api/extract', {'image': 'data:image/jpeg;base64,${base64Encode(jpeg)}', 'mimeType': 'image/jpeg'}, const Duration(seconds: 45));
     }
-    return {'mode': 'real', 'form': await (await _gemini()).readForm(jpeg)};
+    try {
+      return {'mode': 'real', 'form': await (await _gemini()).readForm(jpeg)};
+    } on GeminiError catch (e) {
+      if (e.badKey) throw ApiError('bad_key', e.message);
+      rethrow;
+    }
   }
 
   /// Natural AI voice as WAV bytes, or null (the app then uses the phone's voice)

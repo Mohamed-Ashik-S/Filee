@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import 'agent_core.dart';
 import 'api.dart';
 import 'form_painter.dart';
+import 'key_store.dart';
 import 'format.dart';
 import 'models.dart';
 import 'photo_guide.dart';
@@ -74,6 +75,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     super.initState();
     voice.init();
     lang = ui.PlatformDispatcher.instance.locale.languageCode == 'hi' ? 'hi' : 'en';
+    Api.loadKey().then((_) { if (mounted) setState(() {}); });
     _loadLibrary();
   }
 
@@ -374,6 +376,11 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       } else {
         send('[app: no photo reader on the server; ask the person to pick a form from the library]', hidden: true);
       }
+    } on ApiError catch (e) when e.code == 'bad_key' {
+      closeSheet();
+      session!.awaiting = null;
+      addMsg('err', t('keyRejected'));
+      _askKey(rejected: true);
     } catch (e) {
       closeSheet();
       session!.awaiting = null;
@@ -396,7 +403,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     busy = true;
     setMood(Mood.thinking);
     var spoken = <String>[];
-    var failed = false;
+    var failed = false, badKey = false;
     try {
       final turn = await agentTurn(s,
           callModel: () => api.agent({
@@ -413,8 +420,14 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       spoken = turn.spoken;
     } on ApiError catch (e) {
       failed = true;
-      addMsg('err', e.code == 'network' ? e.message : '${t('error')} (${e.message})');
-      spoken.add(t('error'));
+      if (e.code == 'bad_key') {
+        badKey = true;
+        addMsg('err', t('keyRejected'));
+        spoken.add(t('keyRejected'));
+      } else {
+        addMsg('err', e.code == 'network' ? e.message : '${t('error')} (${e.message})');
+        spoken.add(t('error'));
+      }
     } catch (e) {
       failed = true;
       addMsg('err', '${t('error')} ($e)');
@@ -422,6 +435,12 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     } finally {
       busy = false;
       setMood(Mood.idle);
+    }
+    if (badKey) {
+      // Ask for the key again, then retry the same turn with the new key
+      sayAloud(spoken);
+      if (await _askKey(rejected: true)) runAgent();
+      return;
     }
     if (!failed) await _enforceNextStep();
     // Never end a turn in silence: if the model said nothing, the app says the next step itself
@@ -513,7 +532,60 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     if (ok) setMood(Mood.listening);
   }
 
-  void _start() {
+  // ---------- the person's own Gemini key (GitHub test builds) ----------
+  /// Ask for the key. Returns true when a key is saved.
+  Future<bool> _askKey({bool rejected = false}) async {
+    final field = TextEditingController();
+    final hadKey = !Api.needsKey;
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+        final ok = looksLikeKey(field.text);
+        return AlertDialog(
+          title: Text(t('keyTitle')),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (rejected) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(t('keyRejected'), style: const TextStyle(color: Colors.red))),
+            Text(t('keyWhy'), style: const TextStyle(color: Colors.black54)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: field,
+              autofocus: true,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                hintText: t('keyHint'),
+                border: const OutlineInputBorder(),
+                errorText: field.text.isNotEmpty && !ok ? t('keyBadFormat') : null,
+              ),
+              onChanged: (_) => set(() {}),
+            ),
+          ]),
+          actions: [
+            if (hadKey) TextButton(onPressed: () => Navigator.of(ctx).pop('clear'), child: Text(t('keyClear'))),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t('cancel'))),
+            FilledButton(onPressed: ok ? () => Navigator.of(ctx).pop('save') : null, child: Text(t('keySave'))),
+          ],
+        );
+      }),
+    );
+    final typed = field.text;
+    if (!mounted) return false;
+    if (result == 'save') {
+      await Api.saveKey(typed);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('keySaved'))));
+    } else if (result == 'clear') {
+      await Api.clearKey();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('keyRemoved'))));
+    }
+    if (mounted) setState(() {});
+    return !Api.needsKey;
+  }
+
+  Future<void> _start() async {
+    if (Api.needsKey && !await _askKey()) return;
+    if (!mounted) return;
     setState(() => started = true);
     session!.lang = lang;
     focus.requestFocus();
@@ -534,6 +606,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         surfaceTintColor: Colors.white,
         title: const _Brand(),
         actions: [
+          if (Api.canChangeKey) IconButton(tooltip: t('keyButton'), onPressed: _askKey, icon: const Icon(Icons.key)),
           IconButton(
             tooltip: voice.aiVoice ? 'Natural voice on (small cost)' : 'Natural voice off (phone voice, free)',
             onPressed: () {
@@ -643,6 +716,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
               style: FilledButton.styleFrom(backgroundColor: indigo, textStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
               onPressed: _start, icon: const Icon(Icons.mic), label: Text(t('start')),
             )),
+            if (Api.canChangeKey) TextButton.icon(onPressed: _askKey, icon: const Icon(Icons.key, size: 18), label: Text(t('keyButton'))),
             const SizedBox(height: 16),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.verified_user, color: green, size: 20),

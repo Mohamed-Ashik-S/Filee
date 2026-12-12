@@ -19,9 +19,21 @@ const _ttsVoice = 'Kore';
 class GeminiError implements Exception {
   final String message;
   final int status;
-  GeminiError(this.message, [this.status = 0]);
+  final bool badKey; // Google refused the API key itself
+  GeminiError(this.message, [this.status = 0, this.badKey = false]);
   @override
   String toString() => message;
+}
+
+/// True when Google's error says the API key itself is wrong, missing or not allowed.
+bool isKeyRejection(int status, Map<String, dynamic> body) {
+  if (status == 401) return true;
+  if (status != 400 && status != 403) return false;
+  final err = body['error'];
+  if (err is! Map) return status == 403;
+  final text = '${err['message'] ?? ''} ${err['status'] ?? ''} ${jsonEncode(err['details'] ?? const [])}';
+  return text.contains('API_KEY_INVALID') || text.contains('API key') || text.contains('API_KEY_') ||
+      (status == 403 && text.contains('PERMISSION_DENIED'));
 }
 
 class GeminiDirect {
@@ -47,10 +59,12 @@ class GeminiDirect {
     Map<String, dynamic> body = {};
     try { body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>; } catch (_) {}
     if (res.statusCode != 200) {
-      final msg = res.statusCode == 429 ? 'The assistant is busy.'
+      final badKey = isKeyRejection(res.statusCode, body);
+      final msg = badKey ? 'Google did not accept the API key.'
+          : res.statusCode == 429 ? 'The assistant is busy.'
           : (res.statusCode == 400 || res.statusCode == 403) ? 'The API key or model was rejected.'
           : 'The assistant is not available right now.';
-      throw GeminiError(msg, res.statusCode);
+      throw GeminiError(msg, res.statusCode, badKey);
     }
     return body;
   }

@@ -2,8 +2,8 @@
 # the demo app on the phone instead of replacing it.
 #
 # No GEMINI_API_KEY here, ever: the repo is public and anyone can download the artifact.
-# The test app talks to the Vercel preview of this branch, which holds the key
-# (Vercel > Settings > Environment Variables > GEMINI_API_KEY, ticked for Preview).
+# The test app asks for the key on the phone (ASK_FOR_KEY=true), keeps it there and calls
+# Google directly. No server is needed, and an APK without a key is useless to anyone else.
 name: Fillyyy Test APK
 
 on:
@@ -15,10 +15,6 @@ on:
 concurrency:
   group: apk-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  # Vercel's stable address for the latest preview of this branch.
-  API_BASE: https://filee-public-git-claude-loop-reliability-token-ti-tans.vercel.app
 
 jobs:
   build:
@@ -41,27 +37,14 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Check the server the app will use (read-only)
-        continue-on-error: true
-        run: |
-          echo "API_BASE=$API_BASE"
-          out=$(curl -s -o health.json -w '%{http_code} %{redirect_url}' -m 30 "$API_BASE/api/health" || true)
-          code=${out%% *}; where=${out#* }
-          echo "HTTP $code ${where%%\?*}"; head -c 300 health.json || true; echo
-          case "$code" in
-            200) grep -q '"mode":"real"' health.json && echo "::notice::Server ready: Gemini key is set" \
-                 || echo "::warning::Server reachable but in demo mode: add GEMINI_API_KEY for Preview in Vercel, then redeploy" ;;
-            302|307) case "$where" in *vercel.com/sso*|*vercel.com/login*) echo "::warning::Preview is behind Vercel's login: turn off Vercel Authentication for previews" ;; *) echo "::warning::Server redirects elsewhere (HTTP $code)" ;; esac ;;
-            401|403) echo "::warning::Preview is behind Vercel's login: turn off Vercel Authentication for previews" ;;
-            *) echo "::warning::Server not reachable (HTTP $code)" ;;
-          esac
-
       - run: flutter pub get
+
+      - run: flutter test
 
       - name: Build Fillyyy Test (no key inside)
         env:
           FILLYYY_TEST: '1'
-        run: flutter build apk --release --dart-define=API_BASE=$API_BASE
+        run: flutter build apk --release --dart-define=ASK_FOR_KEY=true
 
       - name: Make sure no key slipped in
         run: |
@@ -74,4 +57,4 @@ jobs:
         with:
           name: fillyyy-test-apk
           path: mobile/build/app/outputs/flutter-apk/fillyyy-test.apk
-          retention-days: 14
+          retention-days: 1

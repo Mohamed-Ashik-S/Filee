@@ -38,19 +38,12 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 Built without the define file, the app uses the laptop server instead (`adb reverse tcp:3000 tcp:3000`).
 
 ## Building the app on GitHub (no laptop)
-**Do NOT put `GEMINI_API_KEY` in GitHub or inside the APK.** This repo is public, so anyone signed in to GitHub can download a build artifact and pull the key out. The key stays on the server:
+**Do NOT put `GEMINI_API_KEY` in GitHub or inside the APK.** This repo is public, so anyone signed in to GitHub can download a build artifact and pull a key out.
 
-1. In Vercel: Settings, Environment Variables, add `GEMINI_API_KEY`, ticked for **Preview** (the user does this; the key is never pasted into a chat).
-2. Vercel builds a preview of the `finale` branch. Its address is used as `API_BASE`.
-3. A GitHub Actions workflow (not written yet, e.g. `.github/workflows/apk.yml`) builds without the key and uploads the APK as an artifact:
-   `flutter build apk --release --dart-define=API_BASE=https://<preview-url>`
-4. The user downloads the APK from the workflow run and installs it on the phone.
-
-Things to check:
-- The preview must open in an incognito window. Vercel can put previews behind a login, which blocks the app.
-- The app calls `/api/agent`, `/api/extract` and `/api/tts` (all in `api/`). Reading a photo can take close to Vercel's 30 s limit.
-- A GitHub build is signed with a different debug key than a laptop build: uninstall Fillyyy from the phone before installing it.
-- The version already on the phone works on its own (built on the laptop with the key). Keep it until a new build is confirmed to work.
+`.github/workflows/apk.yml` (branch `claude/loop-reliability`) builds **Fillyyy Test**:
+- `FILLYYY_TEST=1` gives it the app id `dev.tokentitans.fillyyy.test` and the name "Fillyyy Test", so it installs next to the demo app instead of replacing it. Laptop builds don't set it and are unchanged.
+- `--dart-define=ASK_FOR_KEY=true` and no key: on first start the app asks for a Gemini API key, keeps it in the app's private storage on the phone (`mobile/lib/key_store.dart`) and calls Google directly, like the laptop build. The key button (start screen and top bar) changes or removes it; if Google refuses the key, the app says so and asks again. No server or Vercel setup is needed.
+- The artifact `fillyyy-test-apk` is kept for 1 day. Download it from the workflow run while signed in to GitHub, unzip, install.
 
 ## Secrets
 - `.env` is **not** in git. Create it from `.env.example` with `GEMINI_API_KEY`, or set the variable in the remote environment. Never commit it. This repo is public.
