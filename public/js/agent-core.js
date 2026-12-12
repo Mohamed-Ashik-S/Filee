@@ -84,6 +84,7 @@ export function newSession(library) {
   return {
     library, form: null, answers: {}, typed: new Set(), confirmed: new Set(), unconfirmed: new Set(), skipped: new Set(),
     review: 'not shown', awaiting: null, contents: [], masker: new Masker(), heard: [], lang: 'en',
+    typingDeclined: new Set(), // typed fields whose keypad the person closed: the app does not reopen it by itself
   };
 }
 
@@ -91,6 +92,7 @@ export function openFormIn(session, form) {
   session.form = form;
   session.answers = {};
   session.typed.clear(); session.confirmed.clear(); session.unconfirmed.clear(); session.skipped.clear();
+  if (session.typingDeclined) session.typingDeclined.clear(); else session.typingDeclined = new Set();
   session.review = 'not shown';
   session.awaiting = null;
   for (const f of form.fields) if (f.derive && f.derive.as === 'today') session.answers[f.id] = todayDdMmYyyy();
@@ -349,4 +351,124 @@ export function typedValue(session, field, text) {
   setAnswer(session, field, c.value, { typed: true });
   if (session.awaiting && session.awaiting.kind === 'typing') session.awaiting = null;
   return { ok: true };
+}
+
+// ---------- the agent loop (used by the talk screen, tested in Node with a fake model) ----------
+export const MAX_SENT_CONTENTS = 40; // the server refuses more than 80 entries
+export const MAX_SENT_CHARS = 30000; // and bodies over 60000 characters
+export const TRIM_NOTE = '[app: earlier messages were removed to keep the chat short. The open form and what is filled are in your instructions; do not greet again and do not ask for fields that are filled]';
+
+const callsOf = (c) => (c && c.role === 'model' && Array.isArray(c.parts) ? c.parts.filter((p) => p && p.functionCall) : []);
+const isPlainUserTurn = (c) => !!c && c.role === 'user' && Array.isArray(c.parts) && c.parts.length > 0
+  && !c.parts.some((p) => p && p.functionResponse);
+
+// Every function call must be answered in the next entry, or Gemini refuses the whole conversation
+export function closeDanglingCalls(contents) {
+  for (let i = 0; i < contents.length; i++) {
+    const calls = callsOf(contents[i]);
+    if (!calls.length) continue;
+    const next = contents[i + 1];
+    const reply = next && next.role === 'user' && Array.isArray(next.parts) ? next : null;
+    const answered = reply ? reply.parts.filter((p) => p && p.functionResponse).map((p) => p.functionResponse.name) : [];
+    const added = [];
+    for (const c of calls) {
+      const k = answered.indexOf(c.functionCall.name);
+      if (k >= 0) answered.splice(k, 1);
+      else added.push({ functionResponse: { name: c.functionCall.name, response: { error: 'this action did not run' } } });
+    }
+    if (!added.length) continue;
+    if (reply) {
+      const resp = reply.parts.filter((p) => p && p.functionResponse);
+      reply.parts = [...resp, ...added, ...reply.parts.filter((p) => !(p && p.functionResponse))];
+    } else {
+      contents.splice(i + 1, 0, { role: 'user', parts: added });
+    }
+  }
+  return contents;
+}
+
+// Keep the conversation short enough for the server: drop the oldest turns, cutting only where the
+// person (or the app) spoke, so a function call is never separated from its answer.
+export function compactContents(contents, { maxEntries = MAX_SENT_CONTENTS, maxChars = MAX_SENT_CHARS } = {}) {
+  const fits = (from) => contents.length - from <= maxEntries && JSON.stringify(contents.slice(from)).length <= maxChars;
+  if (fits(0)) return false;
+  let cut = -1;
+  for (let i = 1; i < contents.length; i++) {
+    if (!isPlainUserTurn(contents[i])) continue;
+    cut = i;
+    if (fits(i)) break; // the earliest cut that fits keeps the most
+  }
+  if (cut < 0) return false;
+  const kept = contents.slice(cut);
+  const first = kept[0].parts.filter((p) => !(p && p.text === TRIM_NOTE));
+  kept[0] = { role: 'user', parts: [{ text: TRIM_NOTE }, ...first] };
+  contents.splice(0, contents.length, ...kept);
+  return true;
+}
+
+// Run the model's tool calls. Every call gets an answer, even when the app fails to do it.
+export async function runTools(session, calls, ui = {}) {
+  const responses = [];
+  let waiting = false;
+  for (const p of calls) {
+    const name = String(p.functionCall.name || '');
+    const before = session.awaiting;
+    let r;
+    try {
+      r = await execTool(session, name, p.functionCall.args || {}, ui);
+    } catch (e) {
+      console.error('tool failed', name, e && e.message);
+      session.awaiting = before;
+      r = { response: { error: 'the app could not do this just now; tell the person briefly and carry on' } };
+    }
+    responses.push({ functionResponse: { name, response: r.response } });
+    if (r.waiting) waiting = true;
+  }
+  return { responses, waiting };
+}
+
+const allOk = (responses) => responses.every(({ functionResponse: { response: r } }) => !r.error && r.refused !== true
+  && (r.results || []).every((x) => x.status !== 'rejected'));
+
+// One turn of the agent: ask the model, run its tools, repeat until it waits or has spoken.
+// callModel() sends session.contents (and the current form state) and returns {role, parts}.
+// Returns { spoken: [lines], waiting, limit } where limit means maxRounds ran out.
+export async function agentTurn(session, { callModel, ui = {}, maxRounds = 5, onSay = () => {}, fastPath = false }) {
+  const spoken = [];
+  for (let round = 0; round < maxRounds; round++) {
+    closeDanglingCalls(session.contents);
+    compactContents(session.contents);
+    const content = await callModel();
+    const parts = content && Array.isArray(content.parts) ? content.parts : [];
+    session.contents.push({ ...content, role: 'model', parts });
+    const calls = parts.filter((p) => p && p.functionCall);
+    const texts = parts.filter((p) => p && p.text && !p.thought).map((p) => String(p.text).trim()).filter(Boolean);
+    if (texts.length) { const said = texts.join(' '); spoken.push(said); onSay(said); }
+    if (!calls.length) return { spoken, waiting: false, limit: false };
+    const { responses, waiting } = await runTools(session, calls, ui);
+    session.contents.push({ role: 'user', parts: responses });
+    if (waiting) return { spoken, waiting: true, limit: false };
+    if (fastPath && texts.length && allOk(responses)) return { spoken, waiting: false, limit: false };
+  }
+  return { spoken, waiting: false, limit: true };
+}
+
+// The keypad opens from the request_typing tool. If the model forgets, the app opens it only by
+// this fixed rule (never by reading the model's words): the next empty field in form order is
+// typed, nothing else is open or waiting, and the person has not closed that keypad before.
+export function nextTypedField(session) {
+  if (!session.form || session.awaiting || session.unconfirmed.size) return null;
+  const f = missing(session)[0];
+  if (!f || inputMethod(f) !== 'type' || (session.typingDeclined && session.typingDeclined.has(f.id))) return null;
+  return f;
+}
+
+// What the app says when a turn would end in silence: a key for the screen's own words
+// (typeWhy, confirmTitle, reviewTitle, photoWhy, askField with the field, or sayAgain)
+export function silentTurnLine(session) {
+  const kind = session.awaiting && session.awaiting.kind;
+  const byKind = { typing: 'typeWhy', confirm: 'confirmTitle', review: 'reviewTitle', photo: 'photoWhy' };
+  if (byKind[kind]) return { key: byKind[kind] };
+  const f = session.form && missing(session)[0];
+  return f ? { key: 'askField', field: f } : { key: 'sayAgain' };
 }

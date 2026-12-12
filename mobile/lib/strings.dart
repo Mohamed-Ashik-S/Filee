@@ -36,6 +36,8 @@ const Map<String, Map<String, String>> _text = {
     'error': "Sorry, I couldn't reach the assistant.",
     'retry': 'Try again',
     'typed': 'typed on the phone',
+    'askField': 'Please tell me: {field}.',
+    'sayAgain': 'Sorry, could you say that again?',
   },
   'hi': {
     'tagline': 'फ़ॉर्म मत भरिए। बस उससे बात कीजिए।',
@@ -73,6 +75,8 @@ const Map<String, Map<String, String>> _text = {
     'error': 'माफ़ कीजिए, सहायक से संपर्क नहीं हो पाया।',
     'retry': 'फिर से कोशिश करें',
     'typed': 'फ़ोन पर टाइप किया',
+    'askField': 'कृपया बताइए: {field}।',
+    'sayAgain': 'माफ़ कीजिए, क्या आप फिर से बता सकते हैं?',
   },
 };
 

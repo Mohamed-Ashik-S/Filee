@@ -242,10 +242,11 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         sheetOpen = false;
         Navigator.of(ctx).pop(true);
         session!.awaiting = null;
+        session!.typingDeclined.add(f.id);
         send('[app: the person wants to say ${f.id} instead of typing it]', hidden: true);
       }, child: Text(t('sayInstead'))),
     ])), onDismiss: () {
-      if (session!.awaiting?.kind == 'typing') { session!.awaiting = null; send('[app: the person closed the keypad without typing ${f.id}]', hidden: true); }
+      if (session!.awaiting?.kind == 'typing') { session!.awaiting = null; session!.typingDeclined.add(f.id); send('[app: the person closed the keypad without typing ${f.id}]', hidden: true); }
     });
   }
 
@@ -394,82 +395,66 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     final s = session!;
     busy = true;
     setMood(Mood.thinking);
-    final spoken = <String>[];
+    var spoken = <String>[];
+    var failed = false;
     try {
-      for (var round = 0; round < maxRounds; round++) {
-        final content = await api.agent({
-          'contents': s.contents,
-          'skill': buildSkill(s.form, lang),
-          'catalog': buildCatalog(s.library),
-          'state': stateSummary(s),
-          'lang': lang,
-        });
-        s.contents.add(content);
-        final parts = (content['parts'] as List).cast<Map>();
-        final calls = parts.where((p) => p['functionCall'] != null).toList();
-        final texts = parts.where((p) => p['text'] != null && p['thought'] != true).map((p) => '${p['text']}'.trim()).where((x) => x.isNotEmpty).toList();
-        if (texts.isNotEmpty) { final said = texts.join(' '); addMsg('fillyyy', said); spoken.add(said); }
-        if (calls.isEmpty) break;
-        final responses = <Map<String, dynamic>>[];
-        var waiting = false;
-        for (final p in calls) {
-          final fc = p['functionCall'] as Map;
-          final r = await execTool(s, '${fc['name']}', (fc['args'] as Map?) ?? {}, this);
-          responses.add({'functionResponse': {'name': fc['name'], 'response': r.response}});
-          if (r.waiting) waiting = true;
-        }
-        s.contents.add({'role': 'user', 'parts': responses});
-        // Fast path: the reply already came with the actions and nothing failed, so no second call
-        final allOk = responses.every((r) {
-          final res = (r['functionResponse'] as Map)['response'] as Map;
-          final results = (res['results'] as List?) ?? const [];
-          return !res.containsKey('error') && res['refused'] != true && results.every((x) => (x as Map)['status'] != 'rejected');
-        });
-        if (!waiting && allOk && texts.isNotEmpty) break;
-        if (waiting) {
-          if (texts.isEmpty && spoken.isEmpty) {
-            final k = s.awaiting?.kind;
-            final line = k == 'typing' ? t('typeWhy') : k == 'confirm' ? t('confirmTitle') : k == 'review' ? t('reviewTitle') : k == 'photo' ? t('photoWhy') : '';
-            if (line.isNotEmpty) { addMsg('fillyyy', line); spoken.add(line); }
-          }
-          break;
-        }
-      }
+      final turn = await agentTurn(s,
+          callModel: () => api.agent({
+                'contents': s.contents,
+                'skill': buildSkill(s.form, lang),
+                'catalog': buildCatalog(s.library),
+                'state': stateSummary(s),
+                'lang': lang,
+              }),
+          ui: this,
+          maxRounds: maxRounds,
+          fastPath: true,
+          onSay: (said) => addMsg('fillyyy', said));
+      spoken = turn.spoken;
     } on ApiError catch (e) {
+      failed = true;
       addMsg('err', e.code == 'network' ? e.message : '${t('error')} (${e.message})');
+      spoken.add(t('error'));
     } catch (e) {
+      failed = true;
       addMsg('err', '${t('error')} ($e)');
+      spoken.add(t('error'));
     } finally {
       busy = false;
       setMood(Mood.idle);
     }
-    await _enforceNextStep(spoken.join(' '));
+    if (!failed) await _enforceNextStep();
+    // Never end a turn in silence: if the model said nothing, the app says the next step itself
+    if (spoken.isEmpty) {
+      final line = silentTurnLine(s);
+      final said = line.key == 'askField' ? t('askField').replaceAll('{field}', line.field!.label.of(lang)) : t(line.key);
+      addMsg('fillyyy', said);
+      spoken.add(said);
+      _addUserContent('[app: the app said to the person: "$said"]');
+    }
     final extra = pendingSpeech;
     pendingSpeech = [];
     sayAloud([...spoken, ...extra]);
     if (queue.isNotEmpty) send(queue.removeAt(0));
   }
 
-  /// The app, not the model, makes sure spoken numbers get confirmed and typed fields get the keypad
-  Future<void> _enforceNextStep(String said) async {
+  /// The app, not the model, makes sure spoken numbers get confirmed and typed fields get the keypad.
+  /// The keypad follows a fixed rule (nextTypedField), never the model's words.
+  Future<void> _enforceNextStep() async {
     final s = session!;
     if (s.form == null || s.awaiting != null || anyOpen) return;
     if (s.unconfirmed.isNotEmpty) {
       final ids = s.unconfirmed.toList();
       s.awaiting = Awaiting('confirm', ids);
       await showConfirm(ids.map((id) => s.form!.fields.firstWhere((f) => f.id == id)).toList());
-      s.contents.add({'role': 'user', 'parts': [{'text': '[app: the app is showing ${ids.join(', ')} for the person to confirm]'}]});
+      _addUserContent('[app: the app is showing ${ids.join(', ')} for the person to confirm]');
       return;
     }
-    if (RegExp(r'\btype\b|typing|keypad|टाइप|लिखिए|लिखें|likh', caseSensitive: false).hasMatch(said)) {
-      for (final f in s.form!.fields) {
-        if ((s.answers[f.id] ?? '').isEmpty && !s.skipped.contains(f.id) && inputMethod(f) == 'type') {
-          s.awaiting = Awaiting('typing', [f.id]);
-          await openKeypad(f);
-          s.contents.add({'role': 'user', 'parts': [{'text': '[app: the keypad is open for ${f.id}]'}]});
-          return;
-        }
-      }
+    final f = nextTypedField(s);
+    if (f != null) {
+      s.awaiting = Awaiting('typing', [f.id]);
+      await openKeypad(f);
+      _addUserContent('[app: the keypad is open for ${f.id}]');
     }
   }
 
@@ -481,6 +466,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     if (!hidden && anyOpen) {
       closeSheet();
       final k = session!.awaiting?.kind;
+      if (k == 'typing') session!.typingDeclined.addAll(session!.awaiting!.ids);
       if (k == 'typing' || k == 'photo') session!.awaiting = null;
     }
     if (!hidden) addMsg('you', tx);

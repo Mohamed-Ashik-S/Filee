@@ -68,12 +68,14 @@ Things to check:
 - Numbers of 4+ digits and emails are masked before anything leaves the phone; typed values never reach the model.
 - Code checks every value; a name or text value must come from the person's own words (transliteration allowed).
 - Spoken numbers need a yes; `finish` is refused until the review is confirmed.
-- The app, not the model, opens the confirmation or keypad if the model forgets.
+- The app, not the model, opens the confirmation or keypad if the model forgets. The keypad rule is fixed (the next empty field in form order is typed, and the person has not closed that keypad); it never reads the model's words.
+- Every function call gets an answer, even when a tool fails; the chat sent to the model is trimmed to 40 entries; a turn never ends in silence.
 - The text box stays focused with the keyboard up, or the Wispr Flow button disappears. That is why confirm, review and result are in-screen panels, not pop-ups.
 - The voice endpoint gets only the words to say: any style instruction is read aloud.
 
 ## Tested
 - Node and Dart tests pass.
+- Agent loop: scripted fake-model chats (`tests/loop.test.js`, `mobile/test/loop_test.dart`) cover a tool that fails, a 100-entry chat, the keypad rule and a turn that runs out of rounds. The loop lives in `agentTurn` in both agent cores.
 - Web talk screen: full Hindi and English withdrawal runs in headless Chrome against real Gemini.
 - Photo reader: our sample Manipur pension form placed almost all answers correctly (about 15 s).
 - App: installs and runs on the phone (CPH2767, Android 17), answers over mobile data with no USB link.

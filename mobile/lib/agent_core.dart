@@ -1,6 +1,7 @@
 // The agent's rules on the phone: a Dart port of public/js/agent-core.js.
 // The model suggests, this code decides: every value is checked here, personal numbers are masked
 // before anything leaves the phone, and finishing needs the person's confirmation.
+import 'dart:convert';
 import 'format.dart';
 import 'models.dart';
 
@@ -85,6 +86,8 @@ class Session {
   FormDef? form;
   Map<String, String> answers = {};
   final Set<String> typed = {}, confirmed = {}, unconfirmed = {}, skipped = {};
+  /// Typed fields whose keypad the person closed: the app does not reopen it by itself
+  final Set<String> typingDeclined = {};
   String review = 'not shown';
   Awaiting? awaiting;
   final List<Map<String, dynamic>> contents = [];
@@ -97,7 +100,7 @@ class Session {
 void openFormIn(Session s, FormDef form) {
   s.form = form;
   s.answers = {};
-  s.typed.clear(); s.confirmed.clear(); s.unconfirmed.clear(); s.skipped.clear();
+  s.typed.clear(); s.confirmed.clear(); s.unconfirmed.clear(); s.skipped.clear(); s.typingDeclined.clear();
   s.review = 'not shown';
   s.awaiting = null;
   for (final f in form.fields) { if (f.derive?.as == 'today') s.answers[f.id] = todayDdMmYyyy(); }
@@ -392,4 +395,143 @@ ValueCheck typedValue(Session s, FieldDef f, String text) {
   setAnswer(s, f, c.value, typed: true);
   if (s.awaiting?.kind == 'typing') s.awaiting = null;
   return c;
+}
+
+// ---------- the agent loop (used by the talk screen, tested with a fake model) ----------
+const maxSentContents = 40; // the server refuses more than 80 entries
+const maxSentChars = 30000; // and bodies over 60000 characters
+const trimNote = '[app: earlier messages were removed to keep the chat short. The open form and what is filled are in your instructions; do not greet again and do not ask for fields that are filled]';
+
+List<Map> _callsOf(Map c) => c['role'] == 'model' && c['parts'] is List
+    ? (c['parts'] as List).whereType<Map>().where((p) => p['functionCall'] != null).toList()
+    : const [];
+bool _isPlainUserTurn(Map c) => c['role'] == 'user' && c['parts'] is List && (c['parts'] as List).isNotEmpty
+    && !(c['parts'] as List).any((p) => p is Map && p['functionResponse'] != null);
+bool _isResponse(dynamic p) => p is Map && p['functionResponse'] != null;
+
+/// Every function call must be answered in the next entry, or Gemini refuses the whole conversation
+List<Map<String, dynamic>> closeDanglingCalls(List<Map<String, dynamic>> contents) {
+  for (var i = 0; i < contents.length; i++) {
+    final calls = _callsOf(contents[i]);
+    if (calls.isEmpty) continue;
+    final next = i + 1 < contents.length ? contents[i + 1] : null;
+    final reply = next != null && next['role'] == 'user' && next['parts'] is List ? next : null;
+    final answered = reply == null ? <String>[] : (reply['parts'] as List).where(_isResponse).map((p) => '${(p as Map)['functionResponse']['name']}').toList();
+    final added = <Map<String, dynamic>>[];
+    for (final c in calls) {
+      final name = '${(c['functionCall'] as Map)['name']}';
+      if (!answered.remove(name)) added.add({'functionResponse': {'name': name, 'response': {'error': 'this action did not run'}}});
+    }
+    if (added.isEmpty) continue;
+    if (reply != null) {
+      final parts = reply['parts'] as List;
+      reply['parts'] = [...parts.where(_isResponse), ...added, ...parts.where((p) => !_isResponse(p))];
+    } else {
+      contents.insert(i + 1, {'role': 'user', 'parts': added});
+    }
+  }
+  return contents;
+}
+
+/// Keep the conversation short enough for the server: drop the oldest turns, cutting only where the
+/// person (or the app) spoke, so a function call is never separated from its answer.
+bool compactContents(List<Map<String, dynamic>> contents, {int maxEntries = maxSentContents, int maxChars = maxSentChars}) {
+  bool fits(int from) => contents.length - from <= maxEntries && jsonEncode(contents.sublist(from)).length <= maxChars;
+  if (fits(0)) return false;
+  var cut = -1;
+  for (var i = 1; i < contents.length; i++) {
+    if (!_isPlainUserTurn(contents[i])) continue;
+    cut = i;
+    if (fits(i)) break; // the earliest cut that fits keeps the most
+  }
+  if (cut < 0) return false;
+  final kept = contents.sublist(cut);
+  final first = (kept[0]['parts'] as List).where((p) => !(p is Map && p['text'] == trimNote));
+  kept[0] = {'role': 'user', 'parts': [{'text': trimNote}, ...first]};
+  contents..clear()..addAll(kept);
+  return true;
+}
+
+class ToolRun {
+  final List<Map<String, dynamic>> responses;
+  final bool waiting;
+  const ToolRun(this.responses, this.waiting);
+}
+
+/// Run the model's tool calls. Every call gets an answer, even when the app fails to do it.
+Future<ToolRun> runTools(Session s, List<Map> calls, AgentUi ui) async {
+  final responses = <Map<String, dynamic>>[];
+  var waiting = false;
+  for (final p in calls) {
+    final fc = p['functionCall'] as Map;
+    final name = '${fc['name']}';
+    final before = s.awaiting;
+    ToolResult r;
+    try {
+      r = await execTool(s, name, fc['args'] is Map ? fc['args'] as Map : const {}, ui);
+    } catch (e) {
+      s.awaiting = before;
+      r = const ToolResult({'error': 'the app could not do this just now; tell the person briefly and carry on'});
+    }
+    responses.add({'functionResponse': {'name': name, 'response': r.response}});
+    if (r.waiting) waiting = true;
+  }
+  return ToolRun(responses, waiting);
+}
+
+bool _allOk(List<Map<String, dynamic>> responses) => responses.every((r) {
+      final res = (r['functionResponse'] as Map)['response'] as Map;
+      final results = (res['results'] as List?) ?? const [];
+      return !res.containsKey('error') && res['refused'] != true && results.every((x) => (x as Map)['status'] != 'rejected');
+    });
+
+class TurnResult {
+  final List<String> spoken;
+  final bool waiting, limit; // limit: maxRounds ran out
+  const TurnResult(this.spoken, {this.waiting = false, this.limit = false});
+}
+
+/// One turn of the agent: ask the model, run its tools, repeat until it waits or has spoken.
+/// callModel sends s.contents (and the current form state) and returns {role, parts}.
+/// fastPath: stop after one call when the reply came with its actions and nothing failed.
+Future<TurnResult> agentTurn(Session s, {required Future<Map<String, dynamic>> Function() callModel, required AgentUi ui,
+    int maxRounds = 5, void Function(String said)? onSay, bool fastPath = false}) async {
+  final spoken = <String>[];
+  for (var round = 0; round < maxRounds; round++) {
+    closeDanglingCalls(s.contents);
+    compactContents(s.contents);
+    final content = await callModel();
+    final parts = (content['parts'] is List ? content['parts'] as List : const []).whereType<Map>().toList();
+    s.contents.add({...content, 'role': 'model', 'parts': parts});
+    final calls = parts.where((p) => p['functionCall'] != null).toList();
+    final texts = parts.where((p) => p['text'] != null && p['thought'] != true).map((p) => '${p['text']}'.trim()).where((x) => x.isNotEmpty).toList();
+    if (texts.isNotEmpty) { final said = texts.join(' '); spoken.add(said); onSay?.call(said); }
+    if (calls.isEmpty) return TurnResult(spoken);
+    final run = await runTools(s, calls, ui);
+    s.contents.add({'role': 'user', 'parts': run.responses});
+    if (run.waiting) return TurnResult(spoken, waiting: true);
+    if (fastPath && texts.isNotEmpty && _allOk(run.responses)) return TurnResult(spoken);
+  }
+  return TurnResult(spoken, limit: true);
+}
+
+/// The keypad opens from the request_typing tool. If the model forgets, the app opens it only by
+/// this fixed rule (never by reading the model's words): the next empty field in form order is
+/// typed, nothing else is open or waiting, and the person has not closed that keypad before.
+FieldDef? nextTypedField(Session s) {
+  if (s.form == null || s.awaiting != null || s.unconfirmed.isNotEmpty) return null;
+  final m = missing(s);
+  if (m.isEmpty) return null;
+  final f = m.first;
+  return inputMethod(f) == 'type' && !s.typingDeclined.contains(f.id) ? f : null;
+}
+
+/// What the app says when a turn would end in silence: a key for the screen's own words
+/// (typeWhy, confirmTitle, reviewTitle, photoWhy, askField with the field, or sayAgain)
+({String key, FieldDef? field}) silentTurnLine(Session s) {
+  const byKind = {'typing': 'typeWhy', 'confirm': 'confirmTitle', 'review': 'reviewTitle', 'photo': 'photoWhy'};
+  final k = byKind[s.awaiting?.kind];
+  if (k != null) return (key: k, field: null);
+  final m = s.form == null ? const <FieldDef>[] : missing(s);
+  return m.isNotEmpty ? (key: 'askField', field: m.first) : (key: 'sayAgain', field: null);
 }

@@ -2,7 +2,8 @@
 // the agent replies and acts through tools, and this file shows it: the live form, the conversation,
 // and bottom sheets for typing numbers, confirming, find-it guides, photos, review and the result.
 import {
-  newSession, prepareUserMessage, execTool, typedValue, buildSkill, buildCatalog, stateSummary, openFormIn, inputMethod,
+  newSession, prepareUserMessage, typedValue, buildSkill, buildCatalog, stateSummary, openFormIn,
+  agentTurn, nextTypedField, silentTurnLine,
 } from './agent-core.js';
 import { loadLibrary } from './forms.js';
 import { drawFilled, fieldBounds, downloadCanvas } from './render.js';
@@ -28,6 +29,7 @@ const TEXT = {
     allCorrect: 'All correct', changeSomething: 'Change something', resultTitle: 'Your form is ready', byHand: 'Do these by hand:',
     download: 'Download', again: 'Fill another form', error: "Sorry, I couldn't reach the assistant.", retry: 'Try again', useGuided: 'Use guided mode',
     noKey: 'The assistant is not set up on this server yet.', typedNote: 'typed on the phone', hello: 'Hello',
+    askField: 'Please tell me: {field}.', sayAgain: 'Sorry, could you say that again?',
   },
   hi: {
     noForm: 'आपका फ़ॉर्म यहाँ दिखेगा।', statusIdle: 'Wispr Flow चालू करके बोलिए, या लिखिए।', placeholder: 'Wispr Flow से बोलिए, या यहाँ लिखिए',
@@ -41,6 +43,7 @@ const TEXT = {
     allCorrect: 'सब सही है', changeSomething: 'कुछ बदलना है', resultTitle: 'आपका फ़ॉर्म तैयार है', byHand: 'ये काम हाथ से करें:',
     download: 'डाउनलोड', again: 'दूसरा फ़ॉर्म भरें', error: 'माफ़ कीजिए, सहायक से संपर्क नहीं हो पाया।', retry: 'फिर से कोशिश करें', useGuided: 'गाइडेड मोड',
     noKey: 'इस सर्वर पर सहायक अभी तैयार नहीं है।', typedNote: 'फ़ोन पर टाइप किया', hello: 'नमस्ते',
+    askField: 'कृपया बताइए: {field}।', sayAgain: 'माफ़ कीजिए, क्या आप फिर से बता सकते हैं?',
   },
 };
 const tx = (k) => (TEXT[session.lang] || TEXT.en)[k] || TEXT.en[k] || k;
@@ -215,6 +218,7 @@ const ui = {
       body.appendChild(button(tx('sayInstead'), 'linkish', () => {
         closeSheet(true);
         session.awaiting = null;
+        session.typingDeclined.add(field.id);
         send(`[app: the person wants to say ${field.id} instead of typing it]`, { hidden: true });
       }));
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(); } });
@@ -222,6 +226,7 @@ const ui = {
     }, () => {
       if (session.awaiting && session.awaiting.kind === 'typing') {
         session.awaiting = null;
+        session.typingDeclined.add(field.id);
         send(`[app: the person closed the keypad without typing ${field.id}]`, { hidden: true });
       }
     });
@@ -342,43 +347,23 @@ async function runAgent() {
   busy = true;
   setState('thinking');
   showDots(true);
-  const spoken = [];
+  let spoken = [];
+  let failed = false;
   try {
-    for (let round = 0; round < MAX_ROUNDS; round++) {
-      const content = await callAgent();
-      session.contents.push(content);
-      const calls = content.parts.filter((p) => p.functionCall);
-      const texts = content.parts.filter((p) => p.text && !p.thought).map((p) => p.text.trim()).filter(Boolean);
-      if (texts.length) {
-        showDots(false);
-        const said = texts.join(' ');
-        addMsg('filee', said);
-        spoken.push(said);
-      }
-      if (!calls.length) break;
-      const responses = [];
-      let waiting = false;
-      for (const p of calls) {
-        const r = await execTool(session, p.functionCall.name, p.functionCall.args || {}, ui);
-        responses.push({ functionResponse: { name: p.functionCall.name, response: r.response } });
-        if (r.waiting) waiting = true;
-      }
-      session.contents.push({ role: 'user', parts: responses });
-      if (waiting) {
-        if (!texts.length && !spoken.length) {
-          const kind = session.awaiting && session.awaiting.kind;
-          const line = kind === 'typing' ? tx('typeWhy') : kind === 'confirm' ? tx('confirmTitle') : kind === 'review' ? tx('reviewTitle') : kind === 'photo' ? tx('photoWhy') : '';
-          if (line) { addMsg('filee', line); spoken.push(line); }
-        }
-        break;
-      }
-      showDots(true);
-    }
+    const turn = await agentTurn(session, {
+      callModel: callAgent,
+      ui,
+      maxRounds: MAX_ROUNDS,
+      onSay: (said) => { showDots(false); addMsg('filee', said); showDots(true); },
+    });
+    spoken = turn.spoken;
   } catch (e) {
+    failed = true;
     showDots(false);
     const box = addMsg('err', e.code === 'no_key' ? tx('noKey') : `${tx('error')} `);
     if (e.code !== 'no_key') {
       box.appendChild(button(tx('retry'), 'linkish', () => { box.remove(); runAgent(); }));
+      spoken.push(tx('error'));
     }
     const a = document.createElement('a');
     a.href = 'index.html#guided';
@@ -389,31 +374,37 @@ async function runAgent() {
     busy = false;
     setState('idle');
   }
-  await enforceNextStep(spoken.join(' '));
+  if (!failed) await enforceNextStep();
+  // Never end a turn in silence: if the model said nothing, the app says the next step itself
+  if (!spoken.length && !failed) {
+    const line = silentTurnLine(session);
+    const said = line.key === 'askField' ? tx('askField').replace('{field}', pick(line.field.label)) : tx(line.key);
+    addMsg('filee', said);
+    spoken.push(said);
+    addUserContent(`[app: the app said to the person: "${said}"]`);
+  }
   const extra = pendingSpeech;
   pendingSpeech = [];
   sayAloud([...spoken, ...extra]);
   if (queue.length) send(queue.shift());
 }
 
-// The app, not the model, makes sure spoken numbers get confirmed and typed fields get the keypad
-const TYPE_WORDS = /\btype\b|typing|keypad|टाइप|लिखिए|लिखें|likh/i;
-async function enforceNextStep(said) {
+// The app, not the model, makes sure spoken numbers get confirmed and typed fields get the keypad.
+// The keypad follows a fixed rule (nextTypedField), never the model's words.
+async function enforceNextStep() {
   if (!session.form || session.awaiting || !$('sheet').hidden) return;
   if (session.unconfirmed.size) {
     const ids = [...session.unconfirmed];
     session.awaiting = { kind: 'confirm', ids };
     await ui.showConfirm(ids.map((id) => session.form.fields.find((f) => f.id === id)));
-    session.contents.push({ role: 'user', parts: [{ text: `[app: the app is showing ${ids.join(', ')} for the person to confirm]` }] });
+    addUserContent(`[app: the app is showing ${ids.join(', ')} for the person to confirm]`);
     return;
   }
-  if (TYPE_WORDS.test(said)) {
-    const f = session.form.fields.find((x) => !session.answers[x.id] && !session.skipped.has(x.id) && inputMethod(x) === 'type');
-    if (f) {
-      session.awaiting = { kind: 'typing', ids: [f.id] };
-      await ui.openKeypad(f);
-      session.contents.push({ role: 'user', parts: [{ text: `[app: the keypad is open for ${f.id}]` }] });
-    }
+  const f = nextTypedField(session);
+  if (f) {
+    session.awaiting = { kind: 'typing', ids: [f.id] };
+    await ui.openKeypad(f);
+    addUserContent(`[app: the keypad is open for ${f.id}]`);
   }
 }
 
@@ -424,6 +415,7 @@ function send(text, { hidden = false } = {}) {
   if (busy) { queue.push(t); return; }
   if (!hidden && !$('sheet').hidden) {
     closeSheet(true);
+    if (session.awaiting && session.awaiting.kind === 'typing') session.typingDeclined.add(...session.awaiting.ids);
     if (session.awaiting && ['typing', 'photo'].includes(session.awaiting.kind)) session.awaiting = null;
   }
   if (!hidden) addMsg('you', t);
