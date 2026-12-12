@@ -36,6 +36,12 @@ android {
         if (fillyyyTest) applicationIdSuffix = ".test"
     }
 
+    // GitHub test builds skip the release lint check, which crashed inside a plugin
+    // (image_picker_android) on GitHub's machine. It doesn't change the app itself.
+    lint {
+        checkReleaseBuilds = !fillyyyTest
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

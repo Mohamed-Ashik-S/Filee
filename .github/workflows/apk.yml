@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
@@ -45,11 +45,13 @@ jobs:
         continue-on-error: true
         run: |
           echo "API_BASE=$API_BASE"
-          code=$(curl -s -o health.json -w '%{http_code}' -m 30 "$API_BASE/api/health" || true)
-          echo "HTTP $code"; head -c 300 health.json || true; echo
+          out=$(curl -s -o health.json -w '%{http_code} %{redirect_url}' -m 30 "$API_BASE/api/health" || true)
+          code=${out%% *}; where=${out#* }
+          echo "HTTP $code ${where%%\?*}"; head -c 300 health.json || true; echo
           case "$code" in
             200) grep -q '"mode":"real"' health.json && echo "::notice::Server ready: Gemini key is set" \
                  || echo "::warning::Server reachable but in demo mode: add GEMINI_API_KEY for Preview in Vercel, then redeploy" ;;
+            302|307) case "$where" in *vercel.com/sso*|*vercel.com/login*) echo "::warning::Preview is behind Vercel's login: turn off Vercel Authentication for previews" ;; *) echo "::warning::Server redirects elsewhere (HTTP $code)" ;; esac ;;
             401|403) echo "::warning::Preview is behind Vercel's login: turn off Vercel Authentication for previews" ;;
             *) echo "::warning::Server not reachable (HTTP $code)" ;;
           esac
