@@ -3,7 +3,7 @@
 //
 // Principle: the model suggests, this code decides. Every value is checked here, personal numbers
 // are masked before anything leaves the phone, and finishing needs the person's confirmation.
-import { validateAnswer, CONFIRM_TYPES, amountInWords, ageFromDob, todayDdMmYyyy, toAsciiDigits, parseCommand } from './format.js';
+import { validateAnswer, CONFIRM_TYPES, amountInWords, hindiAmountInWords, ageFromDob, todayDdMmYyyy, toAsciiDigits, parseCommand } from './format.js';
 
 const pickL = (obj, lang) => (obj && (obj[lang] || obj.en)) || '';
 
@@ -26,22 +26,26 @@ export function inputMethod(field) {
 export const isAuto = (form, field) => !!field.derive
   && (field.derive.as === 'today' || form.fields.some((g) => g.id === field.derive.from));
 
-export function derivedValue(field, answers) {
+export function derivedValue(field, answers, formLang = 'en') {
   const d = field.derive;
   if (!d) return '';
   const kind = d.as || 'age';
   if (kind === 'today') return todayDdMmYyyy();
   const src = answers[d.from];
   if (!src) return '';
-  if (kind === 'words') return amountInWords(src, { bare: !!d.bare, rupees: !!d.rupees }) || '';
+  if (kind === 'words') return (formLang === 'hi' ? hindiAmountInWords(src, { bare: !!d.bare }) : amountInWords(src, { bare: !!d.bare, rupees: !!d.rupees })) || '';
   const age = ageFromDob(src);
   return age === null ? '' : String(age);
 }
 
 // ---------- what the agent is told about a form (no positions, no answers) ----------
-export function buildSkill(form, lang = 'en') {
+// The language written on the form (asked for, or printed on it), which may differ from the chat's
+export const formLangOf = (session) => session.wantFormLang || (session.form && session.form.language) || 'en';
+
+export function buildSkill(form, lang = 'en', writeIn) {
   if (!form) return null;
   return {
+    writeIn: writeIn || form.language || 'en',
     id: form.id,
     title: pickL(form.title, lang),
     uploaded: form.id === 'uploaded',
@@ -107,7 +111,7 @@ export function openFormIn(session, form) {
 function recomputeDerived(session, changedId) {
   for (const f of session.form.fields) {
     if (f.derive && f.derive.from === changedId) {
-      const v = derivedValue(f, session.answers);
+      const v = derivedValue(f, session.answers, formLangOf(session));
       if (v) session.answers[f.id] = v; else delete session.answers[f.id];
     }
   }
@@ -323,6 +327,16 @@ export async function execTool(session, name, args = {}, ui = {}) {
       await ui.showGuide?.(f);
       return { response: { ok: true, guide: pickL(f.help, 'en') || 'no guide for this field' } };
     }
+    case 'set_form_language': {
+      session.wantFormLang = args.lang === 'hi' ? 'hi' : 'en';
+      if (session.form) {
+        for (const f of session.form.fields) if (f.derive && f.derive.from) recomputeDerived(session, f.derive.from);
+        for (const f of session.form.fields) await ui.refresh?.(f.id);
+      }
+      return { response: { ok: true, note: 'write the text values on the form in this language from now on; write any names or addresses already filled again with set_fields' } };
+    }
+    case 'find_form_online':
+      return { response: { error: 'web search is not available on this page; ask them to upload a photo of the form' } };
     case 'set_language': {
       session.lang = args.lang === 'hi' ? 'hi' : 'en';
       await ui.setLang?.(session.lang);
@@ -448,8 +462,10 @@ export async function agentTurn(session, { callModel, ui = {}, maxRounds = 5, on
     const parts = content && Array.isArray(content.parts) ? content.parts : [];
     session.contents.push({ ...content, role: 'model', parts });
     const calls = parts.filter((p) => p && p.functionCall);
+    // The keypad has its own words on screen, so the model's words are not shown or spoken with it
+    const keypad = parts.some((p) => p && p.functionCall && p.functionCall.name === 'request_typing');
     const texts = parts.filter((p) => p && p.text && !p.thought).map((p) => String(p.text).trim()).filter(Boolean);
-    if (texts.length) { const said = texts.join(' '); spoken.push(said); onSay(said); }
+    if (texts.length && !keypad) { const said = texts.join(' '); spoken.push(said); onSay(said); }
     if (!calls.length) return { spoken, waiting: false, limit: false };
     const { responses, waiting } = await runTools(session, calls, ui);
     session.contents.push({ role: 'user', parts: responses });
@@ -464,15 +480,40 @@ export async function agentTurn(session, { callModel, ui = {}, maxRounds = 5, on
 // typed, nothing else is open or waiting, and the person has not closed that keypad before.
 export function nextTypedField(session) {
   if (!session.form || session.awaiting || session.unconfirmed.size) return null;
-  const f = missing(session)[0];
+  const left = missing(session);
+  // Only when nothing is left to ask aloud: otherwise the keypad could ask for one thing
+  // while the voice asks for another
+  if (left.some((x) => inputMethod(x) !== 'type')) return null;
+  const f = left[0];
   if (!f || inputMethod(f) !== 'type' || (session.typingDeclined && session.typingDeclined.has(f.id))) return null;
   return f;
+}
+
+// The model sometimes asks for a typed field in words and forgets request_typing. The person is
+// then left with a question and no keypad, so: the first missing typed field the reply names.
+const ASKED_WORDS = { phone: 'mobile|phone|contact number|मोबाइल|फ़ोन|फोन', aadhaar: 'aadhaa?r|adhar|आधार', ifsc: 'ifsc|आईएफ', email: 'e-?mail|ईमेल|ई-मेल' };
+export function askedTypedField(session, said) {
+  if (!session.form || session.awaiting || session.unconfirmed.size) return null;
+  let best = null;
+  let at = Infinity;
+  for (const f of missing(session)) {
+    if (inputMethod(f) !== 'type' || (session.typingDeclined && session.typingDeclined.has(f.id))) continue;
+    const pattern = ASKED_WORDS[f.type] || (isAccountNumber(f) ? 'account (number|no\\b)|खाता (संख्या|नंबर|क्रमांक)|अकाउंट नंबर'
+      : String((f.label && f.label.en) || f.id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const i = String(said || '').search(new RegExp(pattern, 'i'));
+    if (i >= 0 && i < at) { best = f; at = i; }
+  }
+  return best;
 }
 
 // What the app says when a turn would end in silence: a key for the screen's own words
 // (typeWhy, confirmTitle, reviewTitle, photoWhy, askField with the field, or sayAgain)
 export function silentTurnLine(session) {
   const kind = session.awaiting && session.awaiting.kind;
+  if (kind === 'typing' && session.form) {
+    const typing = session.form.fields.find((x) => (session.awaiting.ids || []).includes(x.id));
+    if (typing) return { key: 'askType', field: typing };
+  }
   const byKind = { typing: 'typeWhy', confirm: 'confirmTitle', review: 'reviewTitle', photo: 'photoWhy' };
   if (byKind[kind]) return { key: byKind[kind] };
   const f = session.form && missing(session)[0];

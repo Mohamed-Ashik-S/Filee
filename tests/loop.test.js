@@ -3,6 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const { buildInstructions } = require('../lib/agent');
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log('ok  -', name); };
@@ -128,9 +129,11 @@ const call = (name, args = {}) => ({ functionCall: { name, args } });
     await A.agentTurn(s2, { callModel: m.callModel, ui });
     assert.strictEqual(A.nextTypedField(s2), null, 'full_name comes first and is spoken');
 
-    // Name given; the next empty field is the account number: the rule opens the keypad, whatever was said
+    // The account number is next, but spoken fields remain: the voice and the keypad must not differ
     A.prepareUserMessage(s2, 'Ramesh Kumar');
     await A.execTool(s2, 'set_fields', { fields: [{ field_id: 'full_name', value: 'Ramesh Kumar' }] });
+    assert.strictEqual(A.nextTypedField(s2), null, 'the branch is still to be asked aloud');
+    for (const f of au.fields) if (A.inputMethod(f) !== 'type' && !s2.answers[f.id]) s2.answers[f.id] = 'X';
     assert.strictEqual(A.nextTypedField(s2).id, 'bank_account');
     s2.typingDeclined.add('bank_account');
     assert.strictEqual(A.nextTypedField(s2), null, 'a keypad the person closed is not forced open again');
@@ -153,7 +156,7 @@ const call = (name, args = {}) => ({ functionCall: { name, args } });
     assert.strictEqual(line.key, 'askField');
     assert.strictEqual(line.field.id, 'full_name');
     s.awaiting = { kind: 'typing', ids: ['bank_account'] };
-    assert.strictEqual(A.silentTurnLine(s).key, 'typeWhy');
+    assert.strictEqual(A.silentTurnLine(s).key, 'askType');
     assert.strictEqual(A.silentTurnLine(fresh()).key, 'sayAgain');
   });
 
@@ -176,6 +179,24 @@ const call = (name, args = {}) => ({ functionCall: { name, args } });
     assert.strictEqual(A.inputMethod({ id: 'type_of_account', type: 'text' }), 'voice');
     assert.strictEqual(A.inputMethod({ id: 'account_no', type: 'number' }), 'type');
     assert.strictEqual(A.inputMethod({ id: 'savings_account_number', type: 'text' }), 'type');
+  });
+
+  await test('a Hindi form filled by talking in English: Hindi writing, Hindi amount words', async () => {
+    const s = fresh();
+    await A.execTool(s, 'open_form', { form_id: 'au-withdrawal-slip' });
+    await A.execTool(s, 'set_form_language', { lang: 'hi' });
+    A.prepareUserMessage(s, 'My name is Ramesh Kumar, I want to withdraw 15000');
+    const r = await A.execTool(s, 'set_fields', { fields: [{ field_id: 'full_name', value: 'रमेश कुमार' }, { field_id: 'amount', value: '15000' }] });
+    assert.deepStrictEqual(r.response.results.map((x) => x.status), ['filled', 'filled']);
+    assert.strictEqual(s.answers.amount_words, 'पंद्रह हज़ार रुपये');
+    assert.match(buildInstructions({ skill: A.buildSkill(s.form, 'en', A.formLangOf(s)), lang: 'en' }), /Hindi, in Devanagari/);
+  });
+
+  await test('asking for the mobile number in words opens its keypad', async () => {
+    const s = A.newSession([au]);
+    A.openFormIn(s, { id: 'x', title: { en: 'x' }, fields: [{ id: 'address', type: 'text', label: { en: 'Address' } }, { id: 'mobile', type: 'phone', label: { en: 'Mobile number' } }] });
+    assert.strictEqual(A.askedTypedField(s, 'What is your mobile number?').id, 'mobile');
+    assert.strictEqual(A.askedTypedField(s, 'What is your address?'), null);
   });
 
   console.log(`\n${passed} loop tests passed`);

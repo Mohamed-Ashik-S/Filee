@@ -29,7 +29,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- The Fillyyy keyboard: a slim strip so Wispr Flow shows its button (FillyyyKeyboard.kt) -->
+        <!-- The Filly keyboard: a slim strip so Wispr Flow shows its button (FillyyyKeyboard.kt) -->
         <service
             android:name=".FillyyyKeyboard"
             android:label="${appLabel} keyboard"

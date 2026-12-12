@@ -11,6 +11,7 @@ class FakeUi implements AgentUi {
   bool keypadThrows = false;
   @override Future<void> openForm(FormDef form) async {}
   @override Future<void> requestPhoto() async {}
+  @override Future<void> findFormOnline(String name) async {}
   @override Future<void> refresh(String fieldId) async {}
   @override Future<void> openKeypad(FieldDef f) async { opened.add(f.id); if (keypadThrows) throw StateError('screen busy'); }
   @override Future<void> showConfirm(List<FieldDef> fields) async {}
@@ -136,6 +137,8 @@ void main() {
     expect(nextTypedField(s2), isNull, reason: 'full_name comes first and is spoken');
     prepareUserMessage(s2, 'Ramesh Kumar');
     await execTool(s2, 'set_fields', {'fields': [{'field_id': 'full_name', 'value': 'Ramesh Kumar'}]}, ui);
+    expect(nextTypedField(s2), isNull, reason: 'the branch is still to be asked aloud');
+    for (final f in s2.form!.fields) { if (inputMethod(f) != 'type') s2.answers.putIfAbsent(f.id, () => 'X'); }
     expect(nextTypedField(s2)?.id, 'bank_account');
     s2.typingDeclined.add('bank_account');
     expect(nextTypedField(s2), isNull);
@@ -157,7 +160,7 @@ void main() {
     expect(line.key, 'askField');
     expect(line.field?.id, 'full_name');
     s.awaiting = const Awaiting('typing', ['bank_account']);
-    expect(silentTurnLine(s).key, 'typeWhy');
+    expect(silentTurnLine(s).key, 'askType');
     expect(silentTurnLine(fresh()).key, 'sayAgain');
   });
 
@@ -185,5 +188,24 @@ void main() {
     expect(inputMethod(field('type_of_account', 'text')), 'voice');
     expect(inputMethod(field('account_no', 'number')), 'type');
     expect(inputMethod(field('savings_account_number', 'text')), 'type');
+  });
+  test('a Hindi form filled by talking in English: Hindi writing, Hindi amount words', () async {
+    final s = fresh();
+    await execTool(s, 'open_form', {'form_id': 'au-withdrawal-slip'}, FakeUi());
+    await execTool(s, 'set_form_language', {'lang': 'hi'}, FakeUi());
+    s.heard.add('My name is Ramesh Kumar, I want to withdraw 15000');
+    final r = await execTool(s, 'set_fields', {'fields': [{'field_id': 'full_name', 'value': 'रमेश कुमार'}, {'field_id': 'amount', 'value': '15000'}]}, FakeUi());
+    expect((r.response['results'] as List).map((x) => (x as Map)['status']).toList(), ['filled', 'filled']);
+    expect(s.answers['amount_words'], 'पंद्रह हज़ार रुपये');
+  });
+
+  test('asking for the mobile number in words opens its keypad', () {
+    final s = fresh();
+    openFormIn(s, FormDef.fromJson({'id': 'x', 'title': {'en': 'x'}, 'fields': [
+      {'id': 'address', 'type': 'text', 'label': {'en': 'Address'}}, {'id': 'mobile', 'type': 'phone', 'label': {'en': 'Mobile No.'}},
+    ]}));
+    expect(askedTypedField(s, 'What is your mobile number?')?.id, 'mobile');
+    expect(askedTypedField(s, 'What is your address?'), isNull);
+    expect(s.form!.fields.last.label.en, 'Mobile number');
   });
 }

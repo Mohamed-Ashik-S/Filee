@@ -42,6 +42,8 @@ String speakable(String line) {
   final hindi = RegExp('[ऀ-ॿ]').hasMatch(line);
   final word = hindi ? 'रुपये' : 'rupees';
   return line
+      .replaceAll(RegExp(r'\s*\((dd|day|दिन)[^)]*\)', caseSensitive: false), '')
+      .replaceAllMapped(RegExp(r'\b(mobile|phone|account|aadhaar|flat|floor|house|pan|contact)\s+no\b\.?(?=\s|[,?!]|$)', caseSensitive: false), (m) => '${m[1]} number')
       .replaceAllMapped(RegExp(r'\(\s*(?:Rs\.?|₹|INR)\s*\)', caseSensitive: false), (_) => hindi ? '(रुपये में)' : 'in rupees')
       .replaceAllMapped(RegExp(r'(?:\bRs\.?|₹|\bINR\b)\s*(\d[\d,]*)', caseSensitive: false), (m) => '${m[1]} $word')
       .replaceAllMapped(RegExp(r'(?:\bRs\b\.?|₹|\bINR\b)', caseSensitive: false), (_) => word);
@@ -58,4 +60,12 @@ String spokenValue(FieldDef f, String value, String lang) {
   // A name written in English letters is spelled out, so the person can check it
   if ((f.type == 'name') && RegExp(r'^[A-Z .]+$').hasMatch(value)) return '${value.toLowerCase()}. ${value.replaceAll(' ', '').split('').join(', ')}';
   return value.toLowerCase();
+}
+
+/// A filled value read back as a sentence: "Your date of birth is 19 October 2003."
+String spokenSentence(FieldDef f, String value, String lang) {
+  final said = spokenValue(f, value, lang);
+  if (lang == 'hi') return '${f.label.hi} है, $said।';
+  final name = f.label.en.split(' ').map((w) => RegExp(r'^(Aadhaar|[A-Z]{2,}.*)$').hasMatch(w) ? w : w.toLowerCase()).join(' ');
+  return '${isAmount(f) ? 'The' : 'Your'} $name is $said.';
 }

@@ -232,6 +232,22 @@ String? amountInWords(String value, {bool bare = false, bool rupees = false}) {
   return (bare ? (rupees ? '$words Rupees' : words) : '$words Rupees Only').toUpperCase();
 }
 
+const _hindiNumbers = ['', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ', 'दस', 'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अठारह', 'उन्नीस', 'बीस', 'इक्कीस', 'बाईस', 'तेईस', 'चौबीस', 'पच्चीस', 'छब्बीस', 'सत्ताईस', 'अट्ठाईस', 'उनतीस', 'तीस', 'इकतीस', 'बत्तीस', 'तैंतीस', 'चौंतीस', 'पैंतीस', 'छत्तीस', 'सैंतीस', 'अड़तीस', 'उनतालीस', 'चालीस', 'इकतालीस', 'बयालीस', 'तैंतालीस', 'चवालीस', 'पैंतालीस', 'छियालीस', 'सैंतालीस', 'अड़तालीस', 'उनचास', 'पचास', 'इक्यावन', 'बावन', 'तिरपन', 'चौवन', 'पचपन', 'छप्पन', 'सत्तावन', 'अट्ठावन', 'उनसठ', 'साठ', 'इकसठ', 'बासठ', 'तिरसठ', 'चौंसठ', 'पैंसठ', 'छियासठ', 'सड़सठ', 'अड़सठ', 'उनहत्तर', 'सत्तर', 'इकहत्तर', 'बहत्तर', 'तिहत्तर', 'चौहत्तर', 'पचहत्तर', 'छिहत्तर', 'सतहत्तर', 'अठहत्तर', 'उनासी', 'अस्सी', 'इक्यासी', 'बयासी', 'तिरासी', 'चौरासी', 'पचासी', 'छियासी', 'सत्तासी', 'अट्ठासी', 'नवासी', 'नब्बे', 'इक्यानवे', 'बानवे', 'तिरानवे', 'चौरानवे', 'पचानवे', 'छियानवे', 'सत्तानवे', 'अट्ठानवे', 'निन्यानवे'];
+
+/// 15000 -> "पंद्रह हज़ार रुपये", for a form written in Hindi
+String? hindiAmountInWords(String value, {bool bare = false}) {
+  final n = int.tryParse(value);
+  if (n == null || n <= 0 || n >= 10000000000) return null;
+  final parts = <String>[];
+  void part(int count, String unit) { if (count > 0 && count < 100) parts.add('${_hindiNumbers[count]} $unit'); else if (count >= 100) parts.add('${hindiAmountInWords('$count', bare: true)!.replaceAll(' रुपये', '')} $unit'); }
+  part(n ~/ 10000000, 'करोड़');
+  part((n % 10000000) ~/ 100000, 'लाख');
+  part((n % 100000) ~/ 1000, 'हज़ार');
+  part((n % 1000) ~/ 100, 'सौ');
+  if (n % 100 > 0) parts.add(_hindiNumbers[n % 100]);
+  return '${parts.join(' ')} रुपये${bare ? '' : ' मात्र'}';
+}
+
 String todayDdMmYyyy([DateTime? now]) {
   now ??= DateTime.now();
   return '${_pad(now.day)}/${_pad(now.month)}/${now.year}';

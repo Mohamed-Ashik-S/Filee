@@ -50,7 +50,7 @@ class Voice {
       }
     } catch (_) {}
     // ignore: avoid_print
-    print('Fillyyy voices: $_best');
+    print('Filly voices: $_best');
   }
 
   String voiceFor(String lang) => _best[localeForAppLang(lang)]?['name'] ?? 'default';

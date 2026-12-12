@@ -23,21 +23,22 @@ String inputMethod(FieldDef f) {
 bool isAuto(FormDef form, FieldDef f) =>
     f.derive != null && (f.derive!.as == 'today' || form.fields.any((g) => g.id == f.derive!.from));
 
-String derivedValue(FieldDef f, Map<String, String> answers) {
+String derivedValue(FieldDef f, Map<String, String> answers, [String formLang = 'en']) {
   final d = f.derive;
   if (d == null) return '';
   if (d.as == 'today') return todayDdMmYyyy();
   final src = answers[d.from];
   if (src == null || src.isEmpty) return '';
-  if (d.as == 'words') return amountInWords(src, bare: d.bare, rupees: d.rupees) ?? '';
+  if (d.as == 'words') return (formLang == 'hi' ? hindiAmountInWords(src, bare: d.bare) : amountInWords(src, bare: d.bare, rupees: d.rupees)) ?? '';
   final age = ageFromDob(src);
   return age == null ? '' : '$age';
 }
 
 // ---------- what the agent is told about a form (no positions, no answers) ----------
-Map<String, dynamic>? buildSkill(FormDef? form, String lang) {
+Map<String, dynamic>? buildSkill(FormDef? form, String lang, [String? writeIn]) {
   if (form == null) return null;
   return {
+    'writeIn': writeIn ?? form.lang,
     'id': form.id,
     'title': form.title.of(lang),
     'uploaded': form.uploaded,
@@ -99,6 +100,10 @@ class Session {
   final Masker masker = Masker();
   final List<String> heard = [];
   String lang = 'en';
+  /// The language the person asked to have the form written in (set_form_language)
+  String? wantFormLang;
+  /// The language written on the form, which may differ from the language of the chat
+  String get formLang => wantFormLang ?? form?.lang ?? 'en';
   Session(this.library);
 }
 
@@ -114,7 +119,7 @@ void openFormIn(Session s, FormDef form) {
 void _recomputeDerived(Session s, String changedId) {
   for (final f in s.form!.fields) {
     if (f.derive?.from == changedId) {
-      final v = derivedValue(f, s.answers);
+      final v = derivedValue(f, s.answers, s.formLang);
       if (v.isNotEmpty) s.answers[f.id] = v; else s.answers.remove(f.id);
     }
   }
@@ -292,6 +297,7 @@ String prepareUserMessage(Session s, String text) {
 abstract class AgentUi {
   Future<void> openForm(FormDef form);
   Future<void> requestPhoto();
+  Future<void> findFormOnline(String name);
   Future<void> refresh(String fieldId);
   Future<void> openKeypad(FieldDef f);
   Future<void> showConfirm(List<FieldDef> fields);
@@ -324,6 +330,12 @@ Future<ToolResult> execTool(Session s, String name, Map args, AgentUi ui) async 
       openFormIn(s, form);
       await ui.openForm(form);
       return ToolResult({'ok': true, 'opened': form.title.en, 'ask_for': stillEmpty()});
+    case 'find_form_online':
+      final name = '${args['form_name'] ?? ''}'.trim();
+      if (name.isEmpty) return const ToolResult({'error': 'ask which form first'});
+      s.awaiting = const Awaiting('search');
+      await ui.findFormOnline(name);
+      return const ToolResult({'ok': true, 'note': 'the app is showing web links; wait for the person'}, true);
     case 'request_photo':
       s.awaiting = const Awaiting('photo');
       await ui.requestPhoto();
@@ -369,6 +381,15 @@ Future<ToolResult> execTool(Session s, String name, Map args, AgentUi ui) async 
       if (f == null) return s.form == null ? noForm : const ToolResult({'error': 'no such field'});
       await ui.showGuide(f);
       return ToolResult({'ok': true, 'guide': f.help?.en ?? 'no guide for this field'});
+    case 'set_form_language':
+      s.wantFormLang = args['lang'] == 'hi' ? 'hi' : 'en';
+      if (s.form != null) {
+        for (final f in s.form!.fields) {
+          if (f.derive?.from != null) _recomputeDerived(s, f.derive!.from!);
+          await ui.refresh(f.id);
+        }
+      }
+      return const ToolResult({'ok': true, 'note': 'write the text values on the form in this language from now on; write any names or addresses already filled again with set_fields'});
     case 'set_language':
       s.lang = args['lang'] == 'hi' ? 'hi' : 'en';
       await ui.setLang(s.lang);
@@ -509,8 +530,10 @@ Future<TurnResult> agentTurn(Session s, {required Future<Map<String, dynamic>> F
     final parts = (content['parts'] is List ? content['parts'] as List : const []).whereType<Map>().toList();
     s.contents.add({...content, 'role': 'model', 'parts': parts});
     final calls = parts.where((p) => p['functionCall'] != null).toList();
+    // The keypad has its own words on screen, so the model's words are not shown or spoken with it
+    final keypad = calls.any((p) => (p['functionCall'] as Map)['name'] == 'request_typing');
     final texts = parts.where((p) => p['text'] != null && p['thought'] != true).map((p) => '${p['text']}'.trim()).where((x) => x.isNotEmpty).toList();
-    if (texts.isNotEmpty) { final said = texts.join(' '); spoken.add(said); onSay?.call(said); }
+    if (texts.isNotEmpty && !keypad) { final said = texts.join(' '); spoken.add(said); onSay?.call(said); }
     if (calls.isEmpty) return TurnResult(spoken);
     final run = await runTools(s, calls, ui);
     s.contents.add({'role': 'user', 'parts': run.responses});
@@ -526,15 +549,41 @@ Future<TurnResult> agentTurn(Session s, {required Future<Map<String, dynamic>> F
 FieldDef? nextTypedField(Session s) {
   if (s.form == null || s.awaiting != null || s.unconfirmed.isNotEmpty) return null;
   final m = missing(s);
-  if (m.isEmpty) return null;
+  // Only when nothing is left to ask aloud: otherwise the keypad could ask for one thing
+  // while the voice asks for another
+  if (m.isEmpty || m.any((f) => inputMethod(f) != 'type')) return null;
   final f = m.first;
   return inputMethod(f) == 'type' && !s.typingDeclined.contains(f.id) ? f : null;
+}
+
+/// The model sometimes asks for a typed field in words and forgets request_typing. The person is
+/// then left with a question and no keypad, so: the first missing typed field the reply names.
+FieldDef? askedTypedField(Session s, String said) {
+  if (s.form == null || s.awaiting != null || s.unconfirmed.isNotEmpty) return null;
+  const words = {
+    'phone': r'mobile|phone|contact number|मोबाइल|फ़ोन|फोन', 'aadhaar': r'aadhaa?r|adhar|आधार',
+    'ifsc': r'ifsc|आईएफ', 'email': r'e-?mail|ईमेल|ई-मेल',
+  };
+  FieldDef? best;
+  var at = said.length;
+  for (final f in missing(s)) {
+    if (inputMethod(f) != 'type' || s.typingDeclined.contains(f.id)) continue;
+    final pattern = words[f.type] ??
+        (isAccountNumber(f) ? r'account (number|no\b)|खाता (संख्या|नंबर|क्रमांक)|अकाउंट नंबर' : RegExp.escape(f.label.en));
+    final m = RegExp(pattern, caseSensitive: false).firstMatch(said);
+    if (m != null && m.start < at) { best = f; at = m.start; }
+  }
+  return best;
 }
 
 /// What the app says when a turn would end in silence: a key for the screen's own words
 /// (typeWhy, confirmTitle, reviewTitle, photoWhy, askField with the field, or sayAgain)
 ({String key, FieldDef? field}) silentTurnLine(Session s) {
-  const byKind = {'typing': 'typeWhy', 'confirm': 'confirmTitle', 'review': 'reviewTitle', 'photo': 'photoWhy'};
+  if (s.awaiting?.kind == 'typing') {
+    final typing = s.form?.fields.where((f) => s.awaiting!.ids.contains(f.id)).firstOrNull;
+    if (typing != null) return (key: 'askType', field: typing);
+  }
+  const byKind = {'typing': 'typeWhy', 'confirm': 'confirmTitle', 'review': 'reviewTitle', 'photo': 'photoWhy', 'search': 'searchWhy'};
   final k = byKind[s.awaiting?.kind];
   if (k != null) return (key: k, field: null);
   final m = s.form == null ? const <FieldDef>[] : missing(s);

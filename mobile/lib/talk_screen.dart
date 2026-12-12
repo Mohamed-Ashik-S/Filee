@@ -1,4 +1,4 @@
-// The Fillyyy screen: one conversation. The form fills live at the top, the chat is in the middle,
+// The Filly screen: one conversation. The form fills live at the top, the chat is in the middle,
 // and the box at the bottom is where Wispr Flow types (it sends by itself when Wispr stops).
 // Bottom sheets handle typing numbers, confirming, find-it guides, photos, review and the result.
 import 'dart:async';
@@ -12,8 +12,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'agent_core.dart';
 import 'api.dart';
-import 'form_painter.dart';
+import 'form_painter.dart' hide ink;
 import 'key_store.dart';
+import 'logo.dart';
+import 'reading_view.dart';
 import 'format.dart';
 import 'models.dart';
 import 'photo_guide.dart';
@@ -21,12 +23,9 @@ import 'say.dart';
 import 'scan.dart';
 import 'script_lang.dart';
 import 'strings.dart';
+import 'theme.dart';
 import 'voice.dart';
 
-const indigo = Color(0xFF4F46E5);
-const indigoDark = Color(0xFF4338CA);
-const amber = Color(0xFFF59E0B);
-const green = Color(0xFF059669);
 const maxRounds = 5;
 const libraryIds = ['manipur-old-age-pension', 'au-withdrawal-slip', 'bank-account', 'old-age-pension'];
 
@@ -54,6 +53,8 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Session? session;
   ui.Image? formImage;
   String? highlightId;
+  /// The photo being read, shown with the reading screen until the form comes back
+  Uint8List? readingPhoto;
   bool started = false, busy = false, sheetOpen = false;
   // In-screen panel (confirm, review, guide, photo, result). Not a pop-up, so the text box keeps
   // focus and the Wispr Flow button stays on screen.
@@ -67,7 +68,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Timer? autoSend;
   String lastText = '';
   String lang = 'en';
-  /// The language of Fillyyy's last reply when it is neither Hindi nor English (ta-IN, bn-IN...);
+  /// The language of Filly's last reply when it is neither Hindi nor English (ta-IN, bn-IN...);
   /// the screen stays in English or Hindi, but the mic listens in this language.
   String? _otherLocale;
   String get speechLocale => _otherLocale ?? localeForAppLang(lang);
@@ -122,12 +123,10 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   void closeSheet() {
     if (sheetOpen && mounted) { Navigator.of(context).pop(); sheetOpen = false; }
     if (panelBody != null && mounted) setState(() { panelBody = null; panelDismiss = null; });
-    raiseKeyboard();
   }
 
-  /// Wispr Flow shows its button only while the text box is focused with the phone keyboard up.
-  /// After our number keypad or a panel closes, focus alone may not bring the keyboard back, so ask
-  /// for it explicitly (unless the person hid it with the keyboard button, or our keypad is open).
+  /// After our number keypad closes, focus alone does not bring the phone keyboard (and with it the
+  /// Wispr Flow button) back, so ask for it. Anywhere else, a keyboard the person closed stays closed.
   void raiseKeyboard() {
     if (!mounted || !keyboard) return;
     Future.delayed(const Duration(milliseconds: 200), () {
@@ -140,24 +139,26 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   void openPanel(String title, Widget Function(BuildContext ctx) body, {VoidCallback? onDismiss}) {
     if (sheetOpen && mounted) { Navigator.of(context).pop(); sheetOpen = false; }
     setState(() { panelTitle = title; panelBody = body; panelDismiss = onDismiss; });
-    raiseKeyboard();
+    focus.requestFocus();
   }
 
   Widget _panel() => Container(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
-        margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE0E4FF), width: 1.5),
-            boxShadow: const [BoxShadow(color: Color(0x26312E81), blurRadius: 24, offset: Offset(0, -4))]),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 6, 8, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              Expanded(child: Text(panelTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-              IconButton(onPressed: () { final d = panelDismiss; closeSheet(); d?.call(); }, icon: const Icon(Icons.close)),
+        margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+        decoration: const BoxDecoration(borderRadius: BorderRadius.all(Radius.circular(28)), boxShadow: [BoxShadow(color: Color(0x1A141432), blurRadius: 30, offset: Offset(0, -10))]),
+        child: AuroraBorder(
+          radius: BorderRadius.circular(28),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 10, 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                Expanded(child: Text(panelTitle, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink))),
+                IconButton(onPressed: () { final d = panelDismiss; closeSheet(); d?.call(); }, icon: const Icon(Icons.close, size: 20), style: IconButton.styleFrom(backgroundColor: surface, foregroundColor: muted)),
+              ]),
+              const SizedBox(height: 8),
+              Padding(padding: const EdgeInsets.only(right: 6), child: panelBody!(context)),
             ]),
-            Padding(padding: const EdgeInsets.only(right: 8), child: panelBody!(context)),
-          ]),
+          ),
         ),
       );
 
@@ -173,7 +174,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(18, 0, 18, 18 + MediaQuery.of(ctx).viewInsets.bottom),
         child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
           const SizedBox(height: 10),
           body(ctx),
         ])),
@@ -209,6 +210,26 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   }
 
   @override
+  Future<void> findFormOnline(String name) async {
+    openPanel(t('searchTitle'), (ctx) => Row(children: [const CircularProgressIndicator(), const SizedBox(width: 14), Expanded(child: Text(t('searching')))]));
+    final links = await api.searchForm(name);
+    if (!mounted || session!.awaiting?.kind != 'search') return;
+    void open(String url) => _kbChannel.invokeMethod('openUrl', url);
+    openPanel(t('searchTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(t('searchWhy'), style: const TextStyle(color: muted, fontSize: 15)),
+      const SizedBox(height: 10),
+      for (final l in links)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: OutlinedButton.icon(onPressed: () => open(l.url), icon: const Icon(Icons.open_in_new, color: teal), label: Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ),
+      OutlinedButton.icon(onPressed: () => open(Uri.https('www.google.com', '/search', {'q': '$name blank form pdf'}).toString()), icon: const Icon(Icons.search, color: teal), label: Text(t('searchGoogle'))),
+      const SizedBox(height: 8),
+      FilledButton.icon(onPressed: () { closeSheet(); session!.awaiting = null; _photo(ImageSource.gallery); }, icon: const Icon(Icons.image), label: Text(t('choosePhoto'))),
+    ]), onDismiss: () { if (session!.awaiting?.kind == 'search') session!.awaiting = null; });
+  }
+
+  @override
   Future<void> requestPhoto() async {
     openPanel(t('photoTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       PhotoGuide(lang),
@@ -219,7 +240,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     ]), onDismiss: () {
       if (session!.awaiting?.kind == 'photo') { session!.awaiting = null; send('[app: the person closed the camera without a photo]', hidden: true); }
     });
-    pendingSpeech.add('${(photoTips[lang] ?? photoTips['en']!).join(lang == 'hi' ? '। ' : '. ')}${lang == 'hi' ? '।' : '.'}');
+    pendingSpeech.add(photoSay[lang] ?? photoSay['en']!);
   }
 
   @override
@@ -244,7 +265,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       send('[app: the person typed ${f.id}; it is filled and confirmed]', hidden: true);
     }
     openSheet<bool>('${t('typeTitle')}: ${f.label.of(lang)}', (ctx) => StatefulBuilder(builder: (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(t('typeWhy'), style: const TextStyle(color: Colors.black54)),
+      Text(t('typeWhy'), style: const TextStyle(color: muted, fontSize: 15)),
       const SizedBox(height: 12),
       TextField(
         controller: ctl,
@@ -253,11 +274,28 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         textCapitalization: f.type == 'ifsc' ? TextCapitalization.characters : TextCapitalization.none,
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 2),
-        decoration: const InputDecoration(border: OutlineInputBorder()),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: surface,
+          prefixIcon: const Icon(Icons.lock_outline, color: teal, size: 20),
+          suffixIcon: const SizedBox(width: 20),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: teal, width: 2)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: teal, width: 2)),
+        ),
         onSubmitted: (_) => done(set),
       ),
       if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600))),
-      if (f.help != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(f.help!.of(lang), style: const TextStyle(color: Colors.black54))),
+      if (f.help != null)
+        Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: lavender, borderRadius: BorderRadius.circular(16)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.help_outline, color: Color(0xFF6B55B8), size: 22),
+            const SizedBox(width: 10),
+            Expanded(child: Text(f.help!.of(lang), style: const TextStyle(color: muted, fontSize: 14))),
+          ]),
+        ),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(child: OutlinedButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t('cancel')))),
@@ -284,11 +322,12 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: const Color(0xFFEEF0FF), borderRadius: BorderRadius.circular(14)),
+          width: double.infinity,
+          decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
           child: Column(children: [
-            Text(f.label.of(lang), style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(f.label.of(lang), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: muted)),
             const SizedBox(height: 4),
-            Text(localValue(f, session!.answers[f.id], lang), textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: indigoDark, letterSpacing: 1.5)),
+            Text(localValue(f, session!.answers[f.id], lang), textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: ink, letterSpacing: 1)),
           ]),
         ),
       Row(children: [
@@ -297,7 +336,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: green), onPressed: () { closeSheet(); userSays(lang == 'hi' ? 'हाँ' : 'yes'); }, child: Text(t('yes')))),
       ]),
     ]));
-    pendingSpeech.add(fields.map((f) => '${f.label.of(lang)}: ${spokenValue(f, session!.answers[f.id] ?? '', lang)}').join('. '));
+    pendingSpeech.add(fields.map((f) => spokenSentence(f, session!.answers[f.id] ?? '', lang)).join(' '));
   }
 
   @override
@@ -313,7 +352,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   @override
   Future<void> setLang(String l) async => setState(() { lang = l; session!.lang = l; _otherLocale = null; });
 
-  /// Keep the app in step with the language Fillyyy just replied in (read from the reply's
+  /// Keep the app in step with the language Filly just replied in (read from the reply's
   /// letters): Hindi or English switch the screen too; any other language only the mic.
   Future<void> _followReplyLanguage(List<String> said) async {
     final text = said.join(' ');
@@ -342,7 +381,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
           Container(
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(color: const Color(0xFFF5F6FB), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
               Expanded(child: Text(f.label.of(lang), style: const TextStyle(color: Colors.black54))),
               Flexible(child: Text(localValue(f, s.answers[f.id], lang), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -414,11 +453,12 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     await interrupt();
     final bytes = await scanForm(fromGallery: src == ImageSource.gallery);
     if (bytes == null) { session!.awaiting = null; send('[app: the person did not take a photo]', hidden: true); return; }
-    openPanel(t('photoTitle'), (ctx) => Row(children: [const CircularProgressIndicator(), const SizedBox(width: 14), Expanded(child: Text(t('reading')))]));
+    closeSheet();
+    setState(() => readingPhoto = bytes);
     sayAloud([t('reading')]);
     try {
       final out = await api.extract(bytes);
-      closeSheet();
+      if (mounted) setState(() => readingPhoto = null);
       session!.awaiting = null;
       if (out['mode'] == 'real' && out['form'] != null) {
         final form = FormDef.fromJson(out['form'] as Map, imageBytes: bytes, uploaded: true);
@@ -429,7 +469,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         send('[app: no photo reader on the server; ask the person to pick a form from the library]', hidden: true);
       }
     } catch (e) {
-      closeSheet();
+      if (mounted) setState(() => readingPhoto = null);
       session!.awaiting = null;
       if (e is ApiError && e.code == 'bad_key') {
         addMsg('err', t('keyRejected'));
@@ -460,7 +500,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       final turn = await agentTurn(s,
           callModel: () => api.agent({
                 'contents': s.contents,
-                'skill': buildSkill(s.form, lang),
+                'skill': buildSkill(s.form, lang, s.formLang),
                 'catalog': buildCatalog(s.library),
                 'state': stateSummary(s),
                 'lang': lang,
@@ -497,11 +537,15 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       if (await _askKey(rejected: true)) runAgent();
       return;
     }
-    if (!failed) await _enforceNextStep();
+    if (!failed) {
+      // A keypad the app opened by itself gets its own words, so voice and screen say the same
+      final keypadOpened = await _enforceNextStep(spoken.join(' '));
+      if (keypadOpened) spoken = [];
+    }
     // Never end a turn in silence: if the model said nothing, the app says the next step itself
     if (spoken.isEmpty) {
       final line = silentTurnLine(s);
-      final said = line.key == 'askField' ? t('askField').replaceAll('{field}', line.field!.label.of(lang)) : t(line.key);
+      final said = line.field != null ? t(line.key).replaceAll('{field}', line.field!.label.of(lang)) : t(line.key);
       addMsg('fillyyy', said);
       spoken.add(said);
       _addUserContent('[app: the app said to the person: "$said"]');
@@ -518,23 +562,25 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   }
 
   /// The app, not the model, makes sure spoken numbers get confirmed and typed fields get the keypad.
-  /// The keypad follows a fixed rule (nextTypedField), never the model's words.
-  Future<void> _enforceNextStep() async {
+  /// A typed field the reply asks for aloud gets its keypad (askedTypedField), else the fixed rule.
+  Future<bool> _enforceNextStep(String said) async {
     final s = session!;
-    if (s.form == null || s.awaiting != null || anyOpen) return;
+    if (s.form == null || s.awaiting != null || anyOpen) return false;
     if (s.unconfirmed.isNotEmpty) {
       final ids = s.unconfirmed.toList();
       s.awaiting = Awaiting('confirm', ids);
       await showConfirm(ids.map((id) => s.form!.fields.firstWhere((f) => f.id == id)).toList());
       _addUserContent('[app: the app is showing ${ids.join(', ')} for the person to confirm]');
-      return;
+      return false;
     }
-    final f = nextTypedField(s);
+    final f = askedTypedField(s, said) ?? nextTypedField(s);
     if (f != null) {
       s.awaiting = Awaiting('typing', [f.id]);
       await openKeypad(f);
       _addUserContent('[app: the keypad is open for ${f.id}]');
+      return true;
     }
+    return false;
   }
 
   /// text: what the person said; hidden: an app event, not shown as a bubble
@@ -546,7 +592,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       closeSheet();
       final k = session!.awaiting?.kind;
       if (k == 'typing') session!.typingDeclined.addAll(session!.awaiting!.ids);
-      if (k == 'typing' || k == 'photo') session!.awaiting = null;
+      if (k == 'typing' || k == 'photo' || k == 'search') session!.awaiting = null;
     }
     if (!hidden) addMsg('you', tx);
     _addUserContent(hidden ? tx : prepareUserMessage(session!, tx));
@@ -558,7 +604,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   // ---------- input: Wispr Flow types into the box; we send by ourselves when it stops ----------
   void _onChanged(String v) {
     autoSend?.cancel();
-    if (mood == Mood.speaking) interrupt(); // talking over Fillyyy stops it
+    if (mood == Mood.speaking) interrupt(); // talking over Filly stops it
     final jump = v.length - lastText.length;
     lastText = v;
     if (jump >= 2 && v.trim().isNotEmpty) {
@@ -573,10 +619,10 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     input.clear();
     lastText = '';
     userSays(v);
-    raiseKeyboard();
+    focus.requestFocus();
   }
 
-  // ---------- the Fillyyy keyboard (android FillyyyKeyboard.kt) ----------
+  // ---------- the Filly keyboard (android FillyyyKeyboard.kt) ----------
   static const _kbChannel = MethodChannel('fillyyy/keyboard');
 
   Future<void> _keyboardSetup() async {
@@ -683,7 +729,11 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     setState(() => started = true);
     session!.lang = lang;
     focus.requestFocus();
-    send('[app: the person opened Fillyyy; greet them in ${lang == 'hi' ? 'Hindi' : 'English'} and ask what form they need help with]', hidden: true);
+    final hello = t('greeting');
+    session!.contents.add({'role': 'user', 'parts': [{'text': '[app: the person opened Filly]'}]});
+    session!.contents.add({'role': 'model', 'parts': [{'text': hello}]});
+    addMsg('fillyyy', hello);
+    sayAloud([hello]);
   }
 
   // ---------- layout ----------
@@ -691,48 +741,43 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Widget build(BuildContext context) {
     if (session == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (!started) return _startScreen();
-    final s = session!;
     final status = autoSend?.isActive == true ? t('sending') : t(mood.name);
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FB),
       appBar: AppBar(
         backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        titleSpacing: 12,
+        surfaceTintColor: Colors.transparent,
+        shape: const Border(bottom: BorderSide(color: line)),
+        titleSpacing: 14,
         title: const _Brand(),
         actions: [
           _langToggle(),
-          IconButton(onPressed: _restart, icon: const Icon(Icons.refresh), tooltip: 'Start again', visualDensity: VisualDensity.compact),
+          IconButton(onPressed: _restart, icon: const Icon(Icons.refresh, color: muted), tooltip: 'Start again', visualDensity: VisualDensity.compact),
           _menu(),
         ],
       ),
       body: Column(children: [
-        Container(
-          margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x1A312E81), blurRadius: 18, offset: Offset(0, 6))]),
-          child: s.form == null || formImage == null
-              ? Padding(padding: const EdgeInsets.all(10), child: Row(children: [const Icon(Icons.edit_document, color: indigo), const SizedBox(width: 10), Expanded(child: Text(t('noForm'), style: const TextStyle(color: Colors.black54))), const SizedBox(width: 8), FilledButton.tonalIcon(onPressed: _scanButton, icon: const Icon(Icons.photo_camera), label: Text(t('scanForm')))]))
-              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  formView(maxHeight: MediaQuery.of(context).size.height * 0.3, highlight: highlightId),
-                  Row(children: [
-                    Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(4, 6, 4, 0), child: Text(s.form!.title.of(lang), style: const TextStyle(fontWeight: FontWeight.w700)))),
-                    IconButton(tooltip: t('scanForm'), visualDensity: VisualDensity.compact, onPressed: _scanButton, icon: const Icon(Icons.photo_camera, color: indigo)),
-                  ]),
-                ]),
-        ),
-        Expanded(
+        if (readingPhoto != null)
+          Expanded(
+            child: ReadingView(
+              photo: readingPhoto!,
+              title: t('readTitle'),
+              subtitle: t('readTime'),
+              steps: [t('readStep1'), t('readStep2'), t('readStep3'), t('readStep4')],
+            ),
+          ),
+        if (readingPhoto == null) _formCard(),
+        if (readingPhoto == null) Expanded(
           child: ListView.builder(
             controller: chatScroll,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             itemCount: msgs.length + (busy ? 1 : 0),
             itemBuilder: (ctx, i) => i == msgs.length ? const _Bubble(Msg('fillyyy', '…')) : _Bubble(msgs[i]),
           ),
         ),
         if (panelBody != null) _panel(),
         Container(
-          color: Colors.white,
-          padding: EdgeInsets.fromLTRB(10, 6, 10, 10 + MediaQuery.of(context).padding.bottom),
+          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: line))),
+          padding: EdgeInsets.fromLTRB(12, 8, 12, 10 + MediaQuery.of(context).padding.bottom),
           child: Column(children: [
             // Wispr Flow shows its own button only while the phone keyboard is up. When the keyboard
             // is down, this one tap brings it (and with it the Wispr button) back.
@@ -743,39 +788,42 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
                   onPressed: _openWispr,
                   icon: const Icon(Icons.graphic_eq),
                   label: Text(t('wisprTap'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 46), backgroundColor: const Color(0xFFEDE7FF), foregroundColor: const Color(0xFF4338CA)),
+                  style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
                 ),
               )
             else if (mood != Mood.idle || autoSend?.isActive == true)
-              Text(status, style: const TextStyle(fontSize: 13, color: Colors.black54)),
-            const SizedBox(height: 6),
+              Text(status, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: teal)),
+            const SizedBox(height: 8),
             Row(children: [
               _Orb(mood: mood, onTap: _mic),
               const SizedBox(width: 8),
               Expanded(
-                child: TextField(
-                  controller: input,
-                  focusNode: focus,
-                  autofocus: true,
-                  minLines: 1,
-                  maxLines: 3,
-                  keyboardType: keyboard ? TextInputType.text : TextInputType.none,
-                  showCursor: true,
-                  textInputAction: TextInputAction.send,
-                  onChanged: _onChanged,
-                  onSubmitted: (_) => _submit(),
-                  style: const TextStyle(fontSize: 17),
-                  decoration: InputDecoration(
-                    hintText: t('placeholder'),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
+                child: AuroraBorder(
+                  radius: BorderRadius.circular(28),
+                  child: TextField(
+                    controller: input,
+                    focusNode: focus,
+                    autofocus: true,
+                    minLines: 1,
+                    maxLines: 3,
+                    keyboardType: keyboard ? TextInputType.text : TextInputType.none,
+                    showCursor: true,
+                    textInputAction: TextInputAction.send,
+                    onChanged: _onChanged,
+                    onSubmitted: (_) => _submit(),
+                    style: const TextStyle(fontSize: 17, color: ink),
+                    decoration: InputDecoration(
+                      hintText: t('placeholder'),
+                      hintStyle: const TextStyle(color: muted),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                      border: InputBorder.none,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton.filled(onPressed: _submit, icon: const Icon(Icons.send), style: IconButton.styleFrom(backgroundColor: indigo, minimumSize: const Size(48, 48))),
+              IconButton.filled(onPressed: _submit, icon: const Icon(Icons.send), style: IconButton.styleFrom(backgroundColor: teal, foregroundColor: Colors.white, minimumSize: const Size(52, 52))),
             ]),
           ]),
         ),
@@ -783,15 +831,54 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     );
   }
 
+  /// The form at the top: a mint card with its name, how far along it is, and the real form image
+  Widget _formCard() {
+    final s = session!;
+    final open = s.form != null && formImage != null;
+    final all = open ? needed(s) : const <FieldDef>[];
+    final done = all.where((f) => (s.answers[f.id] ?? '').isNotEmpty).length;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(24)),
+      child: !open
+          ? Row(children: [
+              const Icon(Icons.description_outlined, color: teal),
+              const SizedBox(width: 10),
+              Expanded(child: Text(t('noForm'), style: const TextStyle(color: muted))),
+              const SizedBox(width: 8),
+              FilledButton.icon(onPressed: _scanButton, icon: const Icon(Icons.photo_camera_outlined), label: Text(t('scanForm'))),
+            ])
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(child: Text(s.form!.title.of(lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: ink))),
+                Text(t('filledCount').replaceAll('{done}', '$done').replaceAll('{total}', '${all.length}'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: muted)),
+                const SizedBox(width: 4),
+                SizedBox(height: 28, width: 32, child: IconButton(padding: EdgeInsets.zero, tooltip: t('scanForm'), onPressed: _scanButton, icon: const Icon(Icons.photo_camera_outlined, color: teal, size: 22))),
+              ]),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(value: all.isEmpty ? 0 : done / all.length, minHeight: 6, backgroundColor: const Color(0x14000000), color: teal),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                child: Center(child: formView(maxHeight: MediaQuery.of(context).size.height * 0.27, highlight: highlightId)),
+              ),
+            ]),
+    );
+  }
+
   // The less-used controls, so the top bar stays uncluttered
   Widget _menu() {
     PopupMenuItem<String> item(String value, IconData icon, String label) => PopupMenuItem(
           value: value,
-          child: Row(children: [Icon(icon, color: indigo), const SizedBox(width: 12), Text(label)]),
+          child: Row(children: [Icon(icon, color: teal), const SizedBox(width: 12), Text(label)]),
         );
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert),
-      onCanceled: raiseKeyboard,
       onSelected: (v) {
         switch (v) {
           case 'key':
@@ -800,7 +887,6 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
             _keyboardSetup();
           case 'voice':
             setState(() => voice.aiVoice = !voice.aiVoice);
-            raiseKeyboard();
           case 'showHide':
             _toggleKeyboard();
         }
@@ -814,45 +900,104 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     );
   }
 
-  Widget _langToggle() => SegmentedButton<String>(
-        showSelectedIcon: false,
-        style: const ButtonStyle(visualDensity: VisualDensity.compact),
-        segments: const [ButtonSegment(value: 'en', label: Text('EN')), ButtonSegment(value: 'hi', label: Text('हिं'))],
-        selected: {lang},
-        onSelectionChanged: (v) => setLang(v.first),
-      );
+  Widget _langToggle() {
+    Widget side(String code, String label) => GestureDetector(
+          onTap: () => setLang(code),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 44),
+            height: 34,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(color: lang == code ? ink : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+            child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: lang == code ? Colors.white : muted)),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: line)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [side('en', 'EN'), side('hi', 'हिं')]),
+    );
+  }
 
-  Widget _startScreen() => Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFFDFE3FF), Color(0xFFF5F6FB), Color(0xFFFFF0C9)])),
-          child: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(children: [
-            const _Logo(size: 84),
-            const SizedBox(height: 14),
-            const Text('Fillyyy', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1.5)),
+  Widget _startScreen() {
+    Widget tile(Color bg, Color fg, IconData icon, String text) => Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(22)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: fg, size: 22),
             const SizedBox(height: 6),
-            Text(t('tagline'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF27304A))),
-            const SizedBox(height: 22),
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: const [ButtonSegment(value: 'en', label: Text('English')), ButtonSegment(value: 'hi', label: Text('हिन्दी'))],
-              selected: {lang},
-              onSelectionChanged: (v) => setState(() => lang = v.first),
+            Text(text, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, height: 1.25, color: ink)),
+          ]),
+        );
+    Widget language(String code, String label) => Expanded(
+          child: OutlinedButton(
+            onPressed: () => setState(() => lang = code),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 58),
+              backgroundColor: lang == code ? surface : Colors.white,
+              side: BorderSide(color: lang == code ? ink : line, width: lang == code ? 2 : 1.5),
+              textStyle: const TextStyle(fontFamily: 'Outfit', fontSize: 18, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 20),
-            SizedBox(width: double.infinity, height: 58, child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: indigo, textStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-              onPressed: _start, icon: const Icon(Icons.mic), label: Text(t('start')),
-            )),
-            if (Api.canChangeKey) TextButton.icon(onPressed: _askKey, icon: const Icon(Icons.key, size: 18), label: Text(t('keyButton'))),
-            const SizedBox(height: 16),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.verified_user, color: green, size: 20),
-              const SizedBox(width: 8),
-              Expanded(child: Text(t('privacy'), style: const TextStyle(color: Colors.black54, fontSize: 13))),
+            child: Text(label),
+          ),
+        );
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const _Logo(size: 44),
+              const SizedBox(width: 12),
+              const Expanded(child: Text('Filly', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -1, color: ink))),
+              // Settings: the Gemini API key lives here, out of the way
+              if (Api.canChangeKey) IconButton(tooltip: t('keyButton'), onPressed: _askKey, icon: const Icon(Icons.settings_outlined, color: muted)),
             ]),
-          ]))),
+            const SizedBox(height: 18),
+            Text(t('tagline'), style: const TextStyle(fontSize: 28, height: 1.2, fontWeight: FontWeight.w700, color: ink)),
+            const SizedBox(height: 18),
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(22)),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      const Icon(Icons.graphic_eq, color: teal, size: 56),
+                      const SizedBox(height: 10),
+                      Text(t('tileSpeak'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: ink)),
+                    ]),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(children: [
+                    tile(peach, const Color(0xFFB4602F), Icons.lock_outline, t('tileNumbers')),
+                    const SizedBox(height: 10),
+                    tile(lavender, const Color(0xFF6B55B8), Icons.photo_camera_outlined, t('tilePhoto')),
+                  ]),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 18),
+            Row(children: [language('en', 'English'), const SizedBox(width: 10), language('hi', 'हिन्दी')]),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 60)),
+              onPressed: _start, icon: const Icon(Icons.mic_none), label: Text(t('start')),
+            ),
+            const SizedBox(height: 24),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.verified_user_outlined, color: teal, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(t('privacy'), style: const TextStyle(color: muted, fontSize: 13))),
+            ]),
+          ]),
         ),
-      ));
+      ),
+    );
+  }
 }
 
 // ---------- small widgets ----------
@@ -860,16 +1005,7 @@ class _Logo extends StatelessWidget {
   final double size;
   const _Logo({this.size = 36});
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * 0.28),
-          gradient: const LinearGradient(colors: [Color(0xFF6366F1), indigoDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          boxShadow: const [BoxShadow(color: Color(0x5E4F46E5), blurRadius: 14, offset: Offset(0, 6))],
-        ),
-        child: Icon(Icons.record_voice_over, color: Colors.white, size: size * 0.55),
-      );
+  Widget build(BuildContext context) => FillyLogo(size: size);
 }
 
 class _Brand extends StatelessWidget {
@@ -878,7 +1014,7 @@ class _Brand extends StatelessWidget {
   Widget build(BuildContext context) => const Row(mainAxisSize: MainAxisSize.min, children: [
         _Logo(size: 32),
         SizedBox(width: 8),
-        Flexible(child: Text('Fillyyy', maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, letterSpacing: -1))),
+        Flexible(child: Text('Filly', maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 21, letterSpacing: -0.5, color: ink))),
       ]);
 }
 
@@ -888,25 +1024,21 @@ class _Orb extends StatelessWidget {
   const _Orb({required this.mood, required this.onTap});
   @override
   Widget build(BuildContext context) {
-    final colors = switch (mood) {
-      Mood.thinking => const [Color(0xFF6366F1), indigoDark],
-      Mood.listening => const [Color(0xFF34D399), green],
-      _ => const [Color(0xFFFBBF24), Color(0xFFF97316)],
-    };
+    final active = mood == Mood.listening || mood == Mood.speaking;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
-        width: 52,
-        height: 52,
+        width: 54,
+        height: 54,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(colors: colors),
-          boxShadow: [BoxShadow(color: colors.last.withValues(alpha: mood == Mood.idle ? 0.3 : 0.6), blurRadius: mood == Mood.idle ? 10 : 22, spreadRadius: mood == Mood.idle ? 0 : 3)],
+          gradient: aurora,
+          boxShadow: [BoxShadow(color: const Color(0xFF8EB7FF).withValues(alpha: active ? 0.6 : 0.25), blurRadius: active ? 24 : 10, spreadRadius: active ? 4 : 0)],
         ),
         child: mood == Mood.thinking
-            ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
-            : Icon(mood == Mood.speaking ? Icons.graphic_eq : Icons.mic, color: Colors.white),
+            ? const Padding(padding: EdgeInsets.all(15), child: CircularProgressIndicator(strokeWidth: 3, color: onAurora))
+            : Icon(mood == Mood.speaking ? Icons.graphic_eq : Icons.mic_none, color: onAurora),
       ),
     );
   }
@@ -918,19 +1050,42 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final you = m.who == 'you', app = m.who == 'app', err = m.who == 'err';
-    final align = you ? Alignment.centerRight : (app || err ? Alignment.center : Alignment.centerLeft);
-    final bg = you ? indigo : app ? const Color(0xFFEEF0FF) : err ? const Color(0xFFFEE2E2) : Colors.white;
-    final fg = you ? Colors.white : app ? indigoDark : err ? Colors.red.shade800 : const Color(0xFF0B1220);
+    final width = MediaQuery.of(context).size.width;
+    if (!you && !app && !err) {
+      const radius = BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomRight: Radius.circular(20), bottomLeft: Radius.circular(6));
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: aurora),
+            child: const Icon(Icons.auto_awesome, size: 16, color: onAurora),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: width * 0.76),
+              child: AuroraBorder(
+                radius: radius,
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), child: Text(m.text, style: const TextStyle(color: ink, fontSize: 16.5, height: 1.35))),
+              ),
+            ),
+          ),
+        ]),
+      );
+    }
+    final bg = you ? mint : app ? lavender : const Color(0xFFFEE2E2);
+    final fg = err ? Colors.red.shade800 : ink;
     return Align(
-      alignment: align,
+      alignment: you ? Alignment.centerRight : Alignment.center,
       child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
-        margin: const EdgeInsets.symmetric(vertical: 4),
+        constraints: BoxConstraints(maxWidth: width * 0.8),
+        margin: const EdgeInsets.symmetric(vertical: 5),
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: app ? 6 : 10),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(18),
-          border: m.who == 'fillyyy' ? Border.all(color: const Color(0xFFE3E6F0)) : null,
+          borderRadius: BorderRadius.only(topLeft: const Radius.circular(20), topRight: const Radius.circular(20), bottomLeft: const Radius.circular(20), bottomRight: Radius.circular(you ? 6 : 20)),
         ),
         child: Text(m.text, style: TextStyle(color: fg, fontSize: app ? 13 : 16.5, height: 1.35)),
       ),

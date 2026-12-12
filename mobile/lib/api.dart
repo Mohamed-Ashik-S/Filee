@@ -52,7 +52,7 @@ class Api {
           .post(Uri.parse('$apiBase$path'), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body))
           .timeout(timeout);
     } catch (e) {
-      throw ApiError('network', 'Could not reach the Fillyyy server ($apiBase). Is it running, and is the phone connected?');
+      throw ApiError('network', 'Could not reach the Filly server ($apiBase). Is it running, and is the phone connected?');
     }
     Map<String, dynamic> j = {};
     try { j = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>; } catch (_) {}
@@ -89,6 +89,16 @@ class Api {
     } on GeminiError catch (e) {
       if (e.badKey) throw ApiError('bad_key', e.message);
       rethrow;
+    }
+  }
+
+  /// Web links for a blank form; empty when the search is not possible (the screen still offers Google)
+  Future<List<({String title, String url})>> searchForm(String name) async {
+    if (!direct) return const [];
+    try {
+      return await (await _gemini()).searchForm(name);
+    } catch (_) {
+      return const [];
     }
   }
 

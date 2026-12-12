@@ -6,35 +6,32 @@ import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.text.InputType
-import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.GridLayout
-import android.widget.LinearLayout
-import android.widget.TextView
 
 /**
- * The Fillyyy keyboard. Wispr Flow shows its dictation button only while a keyboard is on screen,
- * so this keyboard is a slim strip: Wispr sees a keyboard, the person sees the form and the chat.
- * - Text fields: one thin bar with "ABC" (back to the normal keyboard) and Send.
+ * The Filly keyboard. Wispr Flow shows its dictation button only while a keyboard is on screen,
+ * so this keyboard is a small blank strip: Wispr sees a keyboard, the person sees the form and chat.
+ * - Text fields: nothing on the strip.
  * - Number fields (the private keypad step): a small digit pad, so typing numbers still works.
  */
 class FillyyyKeyboard : InputMethodService() {
-    private val indigo = Color.parseColor("#4F46E5")
-    private val bar = Color.parseColor("#EEF0FF")
+    private val indigo = Color.parseColor("#2F7D70")
+    private val bar = Color.parseColor("#F6F3F0")
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    override fun onCreateInputView(): View = stripView(null)
+    override fun onCreateInputView(): View = stripView()
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         val cls = (info?.inputType ?: 0) and InputType.TYPE_MASK_CLASS
         val numeric = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE
-        setInputView(if (numeric) digitPad(info) else stripView(info))
+        setInputView(if (numeric) digitPad(info) else stripView())
     }
 
     // Never take the whole screen in landscape
@@ -47,11 +44,6 @@ class FillyyyKeyboard : InputMethodService() {
         val a = action(info)
         if (a == EditorInfo.IME_ACTION_NONE || a == EditorInfo.IME_ACTION_UNSPECIFIED) ic.commitText("\n", 1)
         else ic.performEditorAction(a)
-    }
-
-    private fun otherKeyboard() {
-        if (Build.VERSION.SDK_INT >= 28 && switchToPreviousInputMethod()) return
-        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
     }
 
     private fun pill(text: String, filled: Boolean, onTap: () -> Unit) = Button(this).apply {
@@ -70,21 +62,11 @@ class FillyyyKeyboard : InputMethodService() {
         setOnClickListener { onTap() }
     }
 
-    private fun stripView(info: EditorInfo?): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setBackgroundColor(bar)
-        setPadding(dp(12), dp(4), dp(12), dp(4))
-        addView(TextView(context).apply {
-            text = "Fillyyy keyboard"
-            textSize = 12f
-            setTextColor(Color.parseColor("#5B5F7A"))
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        addView(pill("ABC", false) { otherKeyboard() }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
-        addView(View(context), LinearLayout.LayoutParams(dp(8), 1))
-        addView(pill(if (action(info) == EditorInfo.IME_ACTION_SEND) "Send" else "↵", true) { pressAction(info) },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
-        minimumHeight = dp(46)
+    // A blank white strip, the smallest keyboard that still counts as one for Wispr Flow. The app has
+    // its own Send button; the phone's keyboard icon in the navigation bar switches keyboards.
+    private fun stripView(): View = FrameLayout(this).apply {
+        setBackgroundColor(Color.WHITE)
+        addView(View(context), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(1)))
     }.also { aboveNavigationBar(it) }
 
     /** Android 15+ draws the keyboard behind the phone's navigation buttons: keep our keys above them */

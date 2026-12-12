@@ -2,8 +2,8 @@
 // the agent replies and acts through tools, and this file shows it: the live form, the conversation,
 // and bottom sheets for typing numbers, confirming, find-it guides, photos, review and the result.
 import {
-  newSession, prepareUserMessage, typedValue, buildSkill, buildCatalog, stateSummary, openFormIn,
-  agentTurn, nextTypedField, silentTurnLine,
+  newSession, prepareUserMessage, typedValue, buildSkill, formLangOf, buildCatalog, stateSummary, openFormIn,
+  agentTurn, nextTypedField, askedTypedField, silentTurnLine,
 } from './agent-core.js';
 import { loadLibrary } from './forms.js';
 import { drawFilled, fieldBounds, downloadCanvas } from './render.js';
@@ -29,7 +29,7 @@ const TEXT = {
     allCorrect: 'All correct', changeSomething: 'Change something', resultTitle: 'Your form is ready', byHand: 'Do these by hand:',
     download: 'Download', again: 'Fill another form', error: "Sorry, I couldn't reach the assistant.", retry: 'Try again', useGuided: 'Use guided mode',
     noKey: 'The assistant is not set up on this server yet.', typedNote: 'typed on the phone', hello: 'Hello',
-    askField: 'Please tell me: {field}.', sayAgain: 'Sorry, could you say that again?',
+    askField: 'Please tell me: {field}.', askType: 'Please type this on the keypad: {field}.', sayAgain: 'Sorry, could you say that again?',
   },
   hi: {
     noForm: 'आपका फ़ॉर्म यहाँ दिखेगा।', statusIdle: 'Wispr Flow चालू करके बोलिए, या लिखिए।', placeholder: 'Wispr Flow से बोलिए, या यहाँ लिखिए',
@@ -43,7 +43,7 @@ const TEXT = {
     allCorrect: 'सब सही है', changeSomething: 'कुछ बदलना है', resultTitle: 'आपका फ़ॉर्म तैयार है', byHand: 'ये काम हाथ से करें:',
     download: 'डाउनलोड', again: 'दूसरा फ़ॉर्म भरें', error: 'माफ़ कीजिए, सहायक से संपर्क नहीं हो पाया।', retry: 'फिर से कोशिश करें', useGuided: 'गाइडेड मोड',
     noKey: 'इस सर्वर पर सहायक अभी तैयार नहीं है।', typedNote: 'फ़ोन पर टाइप किया', hello: 'नमस्ते',
-    askField: 'कृपया बताइए: {field}।', sayAgain: 'माफ़ कीजिए, क्या आप फिर से बता सकते हैं?',
+    askField: 'कृपया बताइए: {field}।', askType: 'कीपैड पर टाइप कीजिए: {field}।', sayAgain: 'माफ़ कीजिए, क्या आप फिर से बता सकते हैं?',
   },
 };
 const tx = (k) => (TEXT[session.lang] || TEXT.en)[k] || TEXT.en[k] || k;
@@ -326,7 +326,7 @@ async function callAgentOnce() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       contents: session.contents,
-      skill: buildSkill(session.form, session.lang),
+      skill: buildSkill(session.form, session.lang, formLangOf(session)),
       catalog: buildCatalog(session.library),
       state: stateSummary(session),
       lang: session.lang,
@@ -374,11 +374,12 @@ async function runAgent() {
     busy = false;
     setState('idle');
   }
-  if (!failed) await enforceNextStep();
+  // A keypad the app opened by itself gets its own words, so voice and screen say the same
+  if (!failed && await enforceNextStep(spoken.join(' '))) spoken = [];
   // Never end a turn in silence: if the model said nothing, the app says the next step itself
   if (!spoken.length && !failed) {
     const line = silentTurnLine(session);
-    const said = line.key === 'askField' ? tx('askField').replace('{field}', pick(line.field.label)) : tx(line.key);
+    const said = line.field ? tx(line.key).replace('{field}', pick(line.field.label)) : tx(line.key);
     addMsg('filee', said);
     spoken.push(said);
     addUserContent(`[app: the app said to the person: "${said}"]`);
@@ -391,7 +392,7 @@ async function runAgent() {
 
 // The app, not the model, makes sure spoken numbers get confirmed and typed fields get the keypad.
 // The keypad follows a fixed rule (nextTypedField), never the model's words.
-async function enforceNextStep() {
+async function enforceNextStep(said) {
   if (!session.form || session.awaiting || !$('sheet').hidden) return;
   if (session.unconfirmed.size) {
     const ids = [...session.unconfirmed];
@@ -400,11 +401,12 @@ async function enforceNextStep() {
     addUserContent(`[app: the app is showing ${ids.join(', ')} for the person to confirm]`);
     return;
   }
-  const f = nextTypedField(session);
+  const f = askedTypedField(session, said) || nextTypedField(session);
   if (f) {
     session.awaiting = { kind: 'typing', ids: [f.id] };
     await ui.openKeypad(f);
     addUserContent(`[app: the keypad is open for ${f.id}]`);
+    return true;
   }
 }
 

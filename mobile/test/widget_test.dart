@@ -9,6 +9,7 @@ import 'package:fillyyy/models.dart';
 class NoUi implements AgentUi {
   @override Future<void> openForm(FormDef form) async {}
   @override Future<void> requestPhoto() async {}
+  @override Future<void> findFormOnline(String name) async {}
   @override Future<void> refresh(String fieldId) async {}
   @override Future<void> openKeypad(FieldDef f) async {}
   @override Future<void> showConfirm(List<FieldDef> fields) async {}

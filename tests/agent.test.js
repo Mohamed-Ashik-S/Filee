@@ -130,7 +130,7 @@ const test = async (name, fn) => { await fn(); passed++; console.log('ok  -', na
     assert.match(text, /amount_words.*FILLED AUTOMATICALLY/);
     assert.match(text, /manipur-old-age-pension/);
     assert.ok(!/"x":|box/.test(text));
-    assert.deepStrictEqual(TOOLS.map((t) => t.name).sort(), ['clear_field', 'confirm_values', 'finish', 'open_form', 'request_photo', 'request_typing', 'set_fields', 'set_language', 'show_find_guide', 'show_review']);
+    assert.deepStrictEqual(TOOLS.map((t) => t.name).sort(), ['clear_field', 'confirm_values', 'find_form_online', 'finish', 'open_form', 'request_photo', 'request_typing', 'set_fields', 'set_form_language', 'set_language', 'show_find_guide', 'show_review']);
   });
 
   await test('photo reader JSON: extra text after it, or cut off part way', () => {

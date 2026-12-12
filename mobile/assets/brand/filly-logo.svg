@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Filly">
+  <!-- Filly: a paper form that is also a speech bubble (talk to fill a form) -->
+  <rect width="512" height="512" rx="116" fill="#2F7D70"/>
+  <!-- bubble: form sheet with a folded corner and a speech tail -->
+  <path d="M150 118 H318 L378 178 V336 A28 28 0 0 1 350 364 H232 L172 414 L180 364 H150 A28 28 0 0 1 122 336 V146 A28 28 0 0 1 150 118 Z" fill="#F6F3F0"/>
+  <path d="M318 118 V158 A20 20 0 0 0 338 178 H378 Z" fill="#CFE3DD"/>
+  <!-- written lines that turn into a soft voice wave -->
+  <rect x="164" y="196" width="128" height="20" rx="10" fill="#9CC7BC"/>
+  <rect x="164" y="242" width="96" height="20" rx="10" fill="#9CC7BC"/>
+  <g fill="#E3A98A">
+    <rect x="164" y="292" width="18" height="34" rx="9"/>
+    <rect x="198" y="282" width="18" height="54" rx="9"/>
+    <rect x="232" y="296" width="18" height="26" rx="9"/>
+    <rect x="266" y="286" width="18" height="46" rx="9"/>
+    <rect x="300" y="298" width="18" height="22" rx="9"/>
+  </g>
+</svg>

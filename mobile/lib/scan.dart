@@ -19,7 +19,7 @@ Future<Uint8List?> scanForm({required bool fromGallery}) async {
       return await compute(_shrink, await file.readAsBytes());
     } on PlatformException catch (e) {
       if ('${e.message}'.toLowerCase().contains('cancel')) return null;
-      debugPrint('Fillyyy scanner unavailable: ${e.code} ${e.message}'); // fall back to the camera
+      debugPrint('Filly scanner unavailable: ${e.code} ${e.message}'); // fall back to the camera
     } finally {
       scanner.close();
     }

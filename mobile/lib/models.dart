@@ -60,13 +60,28 @@ class FieldDef {
     this.cells, this.options, this.optionBoxes, this.derive, this.erase = false, this.hint = false, this.input,
   });
 
+  /// "Mobile No." -> "Mobile number", "Date of Birth (day/month/year)" -> "Date of Birth": field
+  /// names the way people say them, for the screen, the voice and the assistant
+  static String plain(String label) {
+    final s = label
+        .replaceAll(RegExp(r'\s*\([^)]*(dd|mm|yyyy|day|month|year|block|capital|letters|if any|Rs|₹|दिन|माह|वर्ष)[^)]*\)', caseSensitive: false), '')
+        .replaceAllMapped(RegExp(r'\b(mobile|phone|account|aadhaar|flat|floor|house|roll|reg|registration|card|serial|pan|contact)\s+no\b\.?', caseSensitive: false), (m) => '${m[1]} number')
+        .replaceAll(RegExp(r'\bmob\b\.?', caseSensitive: false), 'Mobile')
+        .replaceAll(RegExp(r'\bD\.?O\.?B\b\.?', caseSensitive: false), 'Date of Birth')
+        .replaceAll(RegExp(r'[\s:.\-]+$'), '')
+        .trim();
+    return s.isEmpty ? label : s;
+  }
+
+  static L10n _plainBoth(L10n l) => L10n(plain(l.en), plain(l.hi));
+
   static FieldDef fromJson(Map j) {
     final d = j['derive'];
     final ob = j['optionBoxes'];
     return FieldDef(
       id: '${j['id']}',
       type: '${j['type'] ?? 'text'}',
-      label: L10n.fromJson(j['label']),
+      label: _plainBoth(L10n.fromJson(j['label'])),
       question: L10n.fromJson(j['question'] ?? j['label']),
       help: j['help'] == null ? null : L10n.fromJson(j['help']),
       box: Box.fromJson(j['box']),
@@ -97,13 +112,15 @@ class FormDef {
   final List<L10n> bring;
   final List<HandStep> handSteps;
   final bool badges, sample, uploaded;
+  /// 'en' or 'hi': the language printed on the form, and so the one to write in
+  final String lang;
   /// Asset path for built-in forms; bytes for a photographed form
   final String? imageAsset;
   final List<int>? imageBytes;
 
   const FormDef({
     required this.id, required this.title, required this.keywords, required this.fields, required this.bring, required this.handSteps,
-    this.badges = true, this.sample = false, this.uploaded = false, this.imageAsset, this.imageBytes,
+    this.badges = true, this.sample = false, this.uploaded = false, this.imageAsset, this.imageBytes, this.lang = 'en',
   });
 
   static FormDef fromJson(Map j, {String? imageAsset, List<int>? imageBytes, bool uploaded = false}) => FormDef(
@@ -118,6 +135,7 @@ class FormDef {
         badges: uploaded ? false : j['badges'] != false,
         sample: uploaded ? false : j['sample'] == true,
         uploaded: uploaded,
+        lang: j['language'] == 'hi' ? 'hi' : 'en',
         imageAsset: imageAsset,
         imageBytes: imageBytes,
       );

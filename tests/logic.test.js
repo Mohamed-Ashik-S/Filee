@@ -260,6 +260,11 @@ const test = (name, fn) => { fn(); passed++; console.log('ok  -', name); };
     assert.strictEqual(form.fields[2].options.length, 2);
     assert.throws(() => cleanForm({ fields: [] }));
     assert.throws(() => cleanForm('nonsense'));
+    // A blank the reader put one line below its label is pulled back onto the label's line
+    const off = cleanForm({ fields: [{ label_en: "Father's Name", type: 'name', label_box_2d: [500, 100, 520, 300], box_2d: [522, 320, 542, 700] }] }).fields[0].box;
+    assert.strictEqual(off.y, 0.5);
+    const below = cleanForm({ fields: [{ label_en: 'Address', type: 'text', label_box_2d: [500, 100, 520, 300], box_2d: [522, 100, 542, 700] }] }).fields[0].box;
+    assert.strictEqual(below.y, 0.522);
     const b = [100, 100, 200, 200];
     const slip = cleanForm({ fields: [
       { label_en: 'Date', type: 'date', box_2d: b }, { label_en: 'Amount (Rs.)', type: 'number', box_2d: b },

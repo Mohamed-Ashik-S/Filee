@@ -80,6 +80,7 @@ class GeminiDirect {
       if (f['help'] != null) bits.add('help: ${f['help']}');
       lines.add(bits.join('; '));
     }
+    lines.add(skill['writeIn'] == 'hi' ? 'Write the values on this form in: Hindi, in Devanagari script' : 'Write the values on this form in: English, in English letters');
     final bring = (skill['bring'] as List?) ?? const [];
     final hand = (skill['handSteps'] as List?) ?? const [];
     if (bring.isNotEmpty) lines.add('Things to keep ready: ${bring.join('; ')}');
@@ -144,10 +145,27 @@ class GeminiDirect {
       return cleanForm(parseJson(text));
     }
     try {
-      return await once(_visionModel, {'thinkingLevel': 'low'}, const Duration(seconds: 25));
+      return await once(_visionModel, {'thinkingLevel': 'medium'}, const Duration(seconds: 45));
     } catch (_) {
       return once(_visionBackup, null, const Duration(seconds: 25));
     }
+  }
+
+  // ---------- where to get a blank form ----------
+  /// Web pages (title, https link) where the blank form may be downloaded, via Google Search
+  Future<List<({String title, String url})>> searchForm(String name) async {
+    final res = await _call(_chatModel, {
+      'contents': [{'role': 'user', 'parts': [{'text': 'Find where to download the blank "$name" in India. Prefer the official website of the bank or government department. Answer in one short line.'}]}],
+      'tools': [{'google_search': {}}],
+    }, const Duration(seconds: 20));
+    final chunks = (((res['candidates'] as List?)?.firstOrNull?['groundingMetadata'] as Map?)?['groundingChunks'] as List?) ?? const [];
+    final found = <String, String>{};
+    for (final c in chunks) {
+      final web = (c as Map)['web'] as Map?;
+      final url = '${web?['uri'] ?? ''}';
+      if (url.startsWith('https://')) found.putIfAbsent('${web?['title'] ?? url}', () => url);
+    }
+    return [for (final e in found.entries.take(3)) (title: e.key, url: e.value)];
   }
 
   // ---------- natural AI voice ----------
@@ -234,6 +252,16 @@ Map<String, double>? _toBox(Map item) {
 
 String _str(dynamic v, [String fallback = '']) => v is String && v.trim().isNotEmpty ? v.trim() : fallback;
 
+/// Same rule as alignToLabel in lib/gemini.js: a blank to the right of its label is on the label's line
+Map<String, double> alignToLabel(Map<String, double> box, Map<String, double>? label) {
+  if (label == null) return box;
+  if (box['x']! < label['x']! + label['w']! * 0.8 || box['h']! > label['h']! * 2.5) return box;
+  final off = ((box['y']! + box['h']! / 2) - (label['y']! + label['h']! / 2)).abs();
+  if (off <= label['h']! * 0.6 || off >= label['h']! * 3) return box;
+  final y = label['y']! + label['h']! - box['h']!;
+  return {...box, 'y': y < 0 ? 0 : y};
+}
+
 // Field skills (same rules as applyFieldSkills in lib/gemini.js): cash-count rows are dropped,
 // today's date is filled, the amount in words follows the amount, age follows the date of birth.
 final _skipLabel = RegExp(r'denomin|\bnotes?\b|\bcoins?\b|\bcount\b|\bpcs\b|pieces|for (bank|office) use|cashier|signature|नोट|सिक्के|हस्ताक्षर', caseSensitive: false);
@@ -272,9 +300,10 @@ Map<String, dynamic> cleanForm(Map<String, dynamic> raw) {
     final en = _str(item['label_en']);
     if (en.isEmpty) continue;
     final hi = _str(item['label_hi'], en);
-    final box = _toBox(item);
-    if (box == null) continue;
+    final read = _toBox(item);
+    if (read == null) continue;
     final type = _types.contains(item['type']) ? item['type'] as String : 'text';
+    final box = type == 'choice' ? read : alignToLabel(read, _toBox({'box_2d': item['label_box_2d']}));
     var id = en.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
     if (id.length > 30) id = id.substring(0, 30);
     if (id.isEmpty) id = 'field_${fields.length + 1}';
@@ -312,5 +341,5 @@ Map<String, dynamic> cleanForm(Map<String, dynamic> raw) {
   }
   if (fields.isEmpty) throw GeminiError('no usable fields were found in the photo');
   final title = _str(raw['title_en'], 'Uploaded form');
-  return {'id': 'uploaded', 'title': {'en': title, 'hi': _str(raw['title_hi'], title)}, 'keywords': <String>[], 'fields': applyFieldSkills(fields)};
+  return {'id': 'uploaded', 'language': raw['form_language'] == 'hi' ? 'hi' : 'en', 'title': {'en': title, 'hi': _str(raw['title_hi'], title)}, 'keywords': <String>[], 'fields': applyFieldSkills(fields)};
 }
