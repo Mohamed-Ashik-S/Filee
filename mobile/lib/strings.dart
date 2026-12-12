@@ -48,6 +48,7 @@ const Map<String, Map<String, String>> _text = {
     'keyRejected': 'Google did not accept the API key. Please check it and enter it again.',
     'keySaved': 'Key saved on this phone.',
     'keyRemoved': 'Key removed from this phone.',
+    'noVoice': 'This phone has no {language} voice, so Fillyyy reads {language} with another voice. To hear it properly, install {language} in the phone\'s text-to-speech settings.',
   },
   'hi': {
     'tagline': 'फ़ॉर्म मत भरिए। बस उससे बात कीजिए।',
@@ -97,6 +98,7 @@ const Map<String, Map<String, String>> _text = {
     'keyRejected': 'Google ने यह API key नहीं मानी। कृपया जाँचकर फिर से डालें।',
     'keySaved': 'key इस फ़ोन पर सेव हो गई।',
     'keyRemoved': 'key इस फ़ोन से हटा दी गई।',
+    'noVoice': 'इस फ़ोन में {language} आवाज़ नहीं है, इसलिए फ़िली {language} को दूसरी आवाज़ में पढ़ रहा है। ठीक से सुनने के लिए फ़ोन की text-to-speech सेटिंग में {language} डाउनलोड करें।',
   },
 };
 

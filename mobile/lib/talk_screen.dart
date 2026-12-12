@@ -19,6 +19,7 @@ import 'models.dart';
 import 'photo_guide.dart';
 import 'say.dart';
 import 'scan.dart';
+import 'script_lang.dart';
 import 'strings.dart';
 import 'voice.dart';
 
@@ -66,6 +67,10 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Timer? autoSend;
   String lastText = '';
   String lang = 'en';
+  /// The language of Fillyyy's last reply when it is neither Hindi nor English (ta-IN, bn-IN...);
+  /// the screen stays in English or Hindi, but the mic listens in this language.
+  String? _otherLocale;
+  String get speechLocale => _otherLocale ?? localeForAppLang(lang);
   bool keyboard = true; // Wispr Flow only shows its button while a keyboard is up
 
   String t(String k) => tr(lang, k);
@@ -74,6 +79,12 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   void initState() {
     super.initState();
     voice.init();
+    voice.onMissingVoice = (locale) {
+      if (!mounted) return;
+      final names = localeNames[locale];
+      final name = names == null ? locale : (lang == 'hi' ? names.$2 : names.$1);
+      addMsg('app', t('noVoice').replaceAll('{language}', name));
+    };
     lang = ui.PlatformDispatcher.instance.locale.languageCode == 'hi' ? 'hi' : 'en';
     Api.loadKey().then((_) { if (mounted) setState(() {}); });
     _loadLibrary();
@@ -287,7 +298,24 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   }
 
   @override
-  Future<void> setLang(String l) async => setState(() { lang = l; session!.lang = l; });
+  Future<void> setLang(String l) async => setState(() { lang = l; session!.lang = l; _otherLocale = null; });
+
+  /// Keep the app in step with the language Fillyyy just replied in (read from the reply's
+  /// letters): Hindi or English switch the screen too; any other language only the mic.
+  Future<void> _followReplyLanguage(List<String> said) async {
+    final text = said.join(' ');
+    if (letterCounts(text).values.fold(0, (a, b) => a + b) < 4) return; // too short to tell ("OK", a number)
+    final locale = dominantLocale(text);
+    if (locale == null) return;
+    final appLang = appLangFor(locale);
+    if (appLang == null) {
+      _otherLocale = locale;
+    } else if (appLang != lang) {
+      await setLang(appLang);
+    } else {
+      _otherLocale = null;
+    }
+  }
 
   @override
   Future<void> showReview() async {
@@ -418,6 +446,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
           fastPath: true,
           onSay: (said) => addMsg('fillyyy', said));
       spoken = turn.spoken;
+      await _followReplyLanguage(spoken);
     } on ApiError catch (e) {
       failed = true;
       if (e.code == 'bad_key') {
@@ -525,7 +554,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Future<void> _mic() async {
     await interrupt();
     if (voice.listening) { await voice.stopListening(); return; }
-    final ok = await voice.listen(lang, onResult: (text, done) {
+    final ok = await voice.listen(speechLocale, onResult: (text, done) {
       input.text = text;
       if (done) { input.clear(); lastText = ''; setMood(Mood.idle); userSays(text); }
     }, onEnd: () { if (mood == Mood.listening) setMood(Mood.idle); });

@@ -65,6 +65,7 @@ Built without the define file, the app uses the laptop server instead (`adb reve
 - Every function call gets an answer, even when a tool fails; the chat sent to the model is trimmed to 40 entries; a turn never ends in silence.
 - The text box stays focused with the keyboard up, or the Wispr Flow button disappears. That is why confirm, review and result are in-screen panels, not pop-ups.
 - The voice endpoint gets only the words to say: any style instruction is read aloud.
+- The app speaks each reply in the language of its letters (`mobile/lib/script_lang.dart`): Devanagari is Hindi, English letters are English, and Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Gurmukhi and Odia letters get those voices. A Hindi or English reply also switches the screen; any other language switches only the voice and the phone mic. If the phone has no voice for a language, the AI voice reads it (with a key), else the English voice, and the chat says once which voice to install.
 
 ## Tested
 - Node and Dart tests pass.
@@ -75,6 +76,7 @@ Built without the define file, the app uses the laptop server instead (`adb reve
 
 ## Not tested or not done
 - On the phone: a full form by voice, the keypad, the document scanner, the photo guide, sharing, the AI voice by ear.
+- On the phone: replies and voices in languages other than Hindi and English, and the note when a voice is missing. Only the web app's instructions changed; the web page's own voice still picks Hindi or English only.
 - Saved "My details" (autofill on the next form): not built.
 - Find-it guides are text only. App icon is Flutter's default. Web pages still say "Filee".
 - Hindi number words beyond simple ones (for example "दस हज़ार") are not parsed by the local checks.
