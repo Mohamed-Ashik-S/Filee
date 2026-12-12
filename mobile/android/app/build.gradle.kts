@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// FILLYYY_TEST=1 (set only by the GitHub workflow) builds "Fillyyy Test", a separate app
+// (dev.tokentitans.fillyyy.test) that installs next to the demo app instead of replacing it.
+// Laptop builds don't set it, so they stay "Fillyyy" exactly as before.
+val fillyyyTest = System.getenv("FILLYYY_TEST") == "1"
+
 android {
     namespace = "dev.tokentitans.fillyyy"
     compileSdk = flutter.compileSdkVersion
@@ -27,6 +32,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = if (fillyyyTest) "Fillyyy Test" else "Fillyyy"
+        if (fillyyyTest) applicationIdSuffix = ".test"
     }
 
     buildTypes {
