@@ -376,14 +376,14 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       } else {
         send('[app: no photo reader on the server; ask the person to pick a form from the library]', hidden: true);
       }
-    } on ApiError catch (e) when e.code == 'bad_key' {
-      closeSheet();
-      session!.awaiting = null;
-      addMsg('err', t('keyRejected'));
-      _askKey(rejected: true);
     } catch (e) {
       closeSheet();
       session!.awaiting = null;
+      if (e is ApiError && e.code == 'bad_key') {
+        addMsg('err', t('keyRejected'));
+        _askKey(rejected: true);
+        return;
+      }
       send('[app: the photo could not be read ($e); ask the person to try again with a clearer photo, or pick a form from the library]', hidden: true);
     }
   }
