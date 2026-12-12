@@ -15,7 +15,9 @@ import 'api.dart';
 import 'form_painter.dart';
 import 'format.dart';
 import 'models.dart';
+import 'photo_guide.dart';
 import 'say.dart';
+import 'scan.dart';
 import 'strings.dart';
 import 'voice.dart';
 
@@ -183,7 +185,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   @override
   Future<void> requestPhoto() async {
     openPanel(t('photoTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(t('photoWhy'), style: const TextStyle(color: Colors.black54)),
+      PhotoGuide(lang),
       const SizedBox(height: 14),
       FilledButton.icon(onPressed: () { closeSheet(); _photo(ImageSource.camera); }, icon: const Icon(Icons.photo_camera), label: Text(t('takePhoto'))),
       const SizedBox(height: 8),
@@ -191,6 +193,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     ]), onDismiss: () {
       if (session!.awaiting?.kind == 'photo') { session!.awaiting = null; send('[app: the person closed the camera without a photo]', hidden: true); }
     });
+    pendingSpeech.add('${(photoTips[lang] ?? photoTips['en']!).join(lang == 'hi' ? '। ' : '. ')}${lang == 'hi' ? '।' : '.'}');
   }
 
   @override
@@ -353,13 +356,13 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
 
   // ---------- photo of a new form ----------
   Future<void> _photo(ImageSource src) async {
-    final pick = await ImagePicker().pickImage(source: src, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
-    if (pick == null) { session!.awaiting = null; send('[app: the person did not take a photo]', hidden: true); return; }
-    final bytes = await pick.readAsBytes();
+    await interrupt();
+    final bytes = await scanForm(fromGallery: src == ImageSource.gallery);
+    if (bytes == null) { session!.awaiting = null; send('[app: the person did not take a photo]', hidden: true); return; }
     openPanel(t('photoTitle'), (ctx) => Row(children: [const CircularProgressIndicator(), const SizedBox(width: 14), Expanded(child: Text(t('reading')))]));
     sayAloud([t('reading')]);
     try {
-      final out = await api.extract('data:image/jpeg;base64,${base64Encode(bytes)}');
+      final out = await api.extract(bytes);
       closeSheet();
       session!.awaiting = null;
       if (out['mode'] == 'real' && out['form'] != null) {

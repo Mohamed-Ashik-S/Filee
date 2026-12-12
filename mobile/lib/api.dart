@@ -1,8 +1,14 @@
-// Talks to our Node server, which holds the Gemini key (the key is never inside the app).
-// Over USB, `adb reverse tcp:3000 tcp:3000` makes the phone's localhost:3000 reach the laptop.
+// The app's connection to the AI.
+// - Built with a key (--dart-define-from-file=../.env): the phone calls Google directly, so it
+//   works anywhere with internet, without the laptop.
+// - Built without a key: it uses our Node server (which holds the key), for development over USB.
 import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'gemini.dart';
 
+const apiKey = String.fromEnvironment('GEMINI_API_KEY');
 const apiBase = String.fromEnvironment('API_BASE', defaultValue: 'http://localhost:3000');
 
 class ApiError implements Exception {
@@ -14,6 +20,10 @@ class ApiError implements Exception {
 
 class Api {
   final http.Client _client = http.Client();
+  GeminiDirect? _direct;
+  bool get direct => apiKey.isNotEmpty;
+
+  Future<GeminiDirect> _gemini() async => _direct ??= GeminiDirect(apiKey, jsonDecode(await rootBundle.loadString('assets/agent/config.json')) as Map<String, dynamic>);
 
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body, Duration timeout) async {
     http.Response res;
@@ -30,16 +40,43 @@ class Api {
     return j;
   }
 
+  Future<Map<String, dynamic>> _agentOnce(Map<String, dynamic> body) async {
+    if (!direct) return (await _post('/api/agent', body, const Duration(seconds: 32)))['content'] as Map<String, dynamic>;
+    try {
+      return await (await _gemini()).agent(body);
+    } on GeminiError catch (e) {
+      throw ApiError(e.status == 400 || e.status == 403 ? 'bad_request' : 'model', e.message);
+    }
+  }
+
   /// One model turn. Retries once quietly (the model is sometimes briefly busy).
   Future<Map<String, dynamic>> agent(Map<String, dynamic> body) async {
     try {
-      return (await _post('/api/agent', body, const Duration(seconds: 32)))['content'] as Map<String, dynamic>;
+      return await _agentOnce(body);
     } on ApiError catch (e) {
       if (e.code == 'no_key' || e.code == 'bad_request') rethrow;
-      return (await _post('/api/agent', body, const Duration(seconds: 32)))['content'] as Map<String, dynamic>;
+      return _agentOnce(body);
     }
   }
 
   /// Read a photo of a blank form. Returns {mode, form?}
-  Future<Map<String, dynamic>> extract(String dataUrl) => _post('/api/extract', {'image': dataUrl, 'mimeType': 'image/jpeg'}, const Duration(seconds: 45));
+  Future<Map<String, dynamic>> extract(Uint8List jpeg) async {
+    if (!direct) {
+      return _post('/api/extract', {'image': 'data:image/jpeg;base64,${base64Encode(jpeg)}', 'mimeType': 'image/jpeg'}, const Duration(seconds: 45));
+    }
+    return {'mode': 'real', 'form': await (await _gemini()).readForm(jpeg)};
+  }
+
+  /// Natural AI voice as WAV bytes, or null (the app then uses the phone's voice)
+  Future<Uint8List?> speech(String text, String lang) async {
+    if (direct) return (await _gemini()).speech(text);
+    try {
+      final r = await _client
+          .post(Uri.parse('$apiBase/api/tts'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'text': text, 'lang': lang}))
+          .timeout(const Duration(seconds: 13));
+      return r.statusCode == 200 && r.bodyBytes.length > 100 ? r.bodyBytes : null;
+    } catch (_) {
+      return null;
+    }
+  }
 }

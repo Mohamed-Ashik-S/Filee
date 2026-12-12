@@ -4,11 +4,9 @@
 //   Each sentence is fetched once and reused, to keep the cost down.
 // - Voice in: Android speech recognition (backup). Wispr Flow needs no code: it types into the box.
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:http/http.dart' as http;
 import 'package:speech_to_text/speech_to_text.dart';
 import 'api.dart';
 
@@ -16,6 +14,7 @@ class Voice {
   final FlutterTts _tts = FlutterTts();
   final SpeechToText _stt = SpeechToText();
   final AudioPlayer _player = AudioPlayer();
+  final Api _api = Api();
   final Map<String, Uint8List> _cache = {};
   bool _sttReady = false;
   int _token = 0;
@@ -59,16 +58,10 @@ class Voice {
   Future<Uint8List?> _fetch(String text, String lang) async {
     final key = '$lang|$text';
     if (_cache.containsKey(key)) return _cache[key];
-    try {
-      final r = await http
-          .post(Uri.parse('$apiBase/api/tts'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'text': text, 'lang': lang}))
-          .timeout(const Duration(seconds: 13));
-      if (r.statusCode != 200 || r.bodyBytes.length < 100) return null;
-      if (_cache.length > 200) _cache.clear();
-      return _cache[key] = r.bodyBytes;
-    } catch (_) {
-      return null;
-    }
+    final audio = await _api.speech(text, lang);
+    if (audio == null) return null;
+    if (_cache.length > 200) _cache.clear();
+    return _cache[key] = audio;
   }
 
   Future<void> _playBytes(Uint8List bytes) async {
