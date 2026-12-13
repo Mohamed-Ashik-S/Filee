@@ -10,7 +10,55 @@ Built by Team Token Titans for the Scaler × Wispr Flow hackathon (theme: Everyd
 
 Many people find paper forms hard: small print, unfamiliar words, typing in English. Filee asks one question at a time, aloud, in Hindi or English. You answer by speaking (Wispr Flow, the browser microphone) or typing. It reads your answers back, lets you correct them by voice, then shows the form with your answers written on it so you can copy them onto the paper form.
 
-## Run it (Docker)
+This README has two parts: the **Android app (Filly)**, which is what we demo at the finale, and the **web app (Filee)** from Round 2, which the Docker setup and the live link run.
+
+## Android app (Filly)
+
+Filly is the same voice agent as an Android app: you talk, it opens or reads the form, asks only for what is missing, and writes the answers onto the form. The code is in [`mobile/`](mobile/) (Flutter); app id `dev.tokentitans.fillyyy`.
+
+### Install it
+
+You need Flutter, the Android SDK and a phone with USB debugging on. From `mobile/`:
+
+```bash
+# With your Gemini key built in (put GEMINI_API_KEY=... in the repo's .env, which git ignores)
+flutter build apk --release --dart-define-from-file=../.env
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+
+# Or with no key inside: the app asks for a Gemini key on the phone, once
+flutter build apk --release --dart-define=ASK_FOR_KEY=true
+```
+
+**Anyone who has an APK built with the key can pull the key out.** Install it only on your own phones, never share the file, and keep a budget cap on the key. Every push to `claude/loop-reliability` also builds a separate **Fillyyy Test** app on GitHub Actions with no key inside (it asks for one).
+
+### Set up voice (one time)
+
+1. Install [Wispr Flow](https://wisprflow.ai) on the phone and turn on its bubble.
+2. In Filly, open the chat, tap **⋮** (top right), then **Filly keyboard**, and do both steps: **Turn on Filly keyboard** and **Choose Filly keyboard**. It is a blank strip, so the form and chat stay visible, but Wispr Flow sees a keyboard and shows its bubble (Wispr only appears while a keyboard is up).
+3. If the bubble is not there, tap **Talk with Wispr Flow** to bring the keyboard up. You can also use the microphone button (the phone's own speech recognition) or type.
+
+### Use it
+
+1. Pick **English** or **हिन्दी** and tap **Start talking**. Say which form you need.
+2. **Form in the library** (Manipur Old Age Pension, AU Bank withdrawal slip, and two sample forms): it opens straight away.
+3. **Not in the library:** Filly asks for a photo. Tap **Take a photo**; the page scanner finds the edges and straightens the page. For a form of several pages, add the other pages in the scanner (up to 5) before saving.
+4. **You don't have the form:** say so (or tap **I don't have this form**). Filly offers to find it on the internet; say yes.
+   - **Form 121** (the tax declaration that replaced 15G/15H) and the **DA1 bank nominee form** are downloaded from IDBI Bank's website and open ready to fill.
+   - For other forms, or if the download fails, Filly says so and shows links. Download the form, come back and tap **I've got the form** to pick the PDF or picture.
+5. Answer by voice, one or two questions at a time. Numbers such as account, Aadhaar, PAN and mobile are typed on a keypad and never sent to the AI. Spoken numbers are read back for a yes. Filly works out what it can by itself: age from date of birth, today's date, the tax year, totals, names repeated in a declaration.
+6. At the end, check the review, say yes, then save or share the filled form and copy it onto the paper form.
+
+**Offline:** the cloud button in the top bar opens the separate on-device app ("Filly", app id `app.filee.offline`, branch [`android-offline`](https://github.com/Mohamed-Ashik-S/Filee/tree/android-offline)), which fills forms with Gemini Nano on phones that have it and no internet.
+
+### Tests
+
+```bash
+cd mobile && flutter test     # the agent's rules, form maps, downloads, page stacking
+```
+
+More detail (building against the laptop server, keeping the app and web rules in step): [`mobile/README.md`](mobile/README.md).
+
+## Web app (Filee): run it with Docker
 
 ```bash
 docker compose up --build
@@ -89,6 +137,7 @@ lib/               shared server code (extract handler, Gemini call)
 api/               Vercel functions
 server.js          Express server for Docker / local
 tests/             unit tests
+mobile/            the Android app, Filly (Flutter)
 ```
 
 To change the sample forms, edit `tools/make-forms.js` and run `node tools/make-forms.js`. The picture and the answer-box positions are generated together so they always line up.
@@ -107,6 +156,8 @@ https://www.au.bank.in/pdfs/au-forms/customer-service-forms/Withdrawal-Slip-Engl
 
 Same terms as above: shown only to demonstrate the app, we are not affiliated with the bank, reuse terms not checked, rendered to an image without changes, and answers are written on top in the browser only. A real slip from a branch must still be filled by hand and signed. To remove it, delete the image and `au-withdrawal-slip.json` and take its id out of `LIBRARY_IDS`. Box positions are in `tools/make-au-form.js` (run `node tools/make-au-form.js`).
 
+The Android app's downloadable forms, **Form No. 121** and the **DA1 nomination form**, are not shipped in this repo: the app downloads IDBI Bank's published copies when the person asks for them (`mobile/assets/online/` holds only where to write each answer). Same terms as above: we are not affiliated with the bank, and the answers are written on top on the phone only.
+
 ## Submission material
 
 - `docs/Filee_Pitch_Deck.pdf` (text-based, 9 slides): problem, solution, market, dependencies, rollout, go-to-market.
@@ -123,7 +174,7 @@ Same terms as above: shown only to demonstrate the app, we are not affiliated wi
 - Browser microphone input needs Chrome or Edge (Safari and Firefox lack full support). Wispr Flow and typing work everywhere.
 - Hindi read-aloud needs a Hindi voice installed on the device. If there is none, questions stay on screen.
 - Real-mode box positions come from Gemini and can be slightly off, so the numbered answer list is always shown next to the picture.
-- Printed or typed blank forms only. Handwritten forms and PDFs are future work. Only two real forms are mapped by hand today; for any other photo the app relies on Gemini to find the fields.
+- Printed or typed blank forms only. In the web app, handwritten forms and PDFs are future work (the Android app opens PDFs). The web app has two real forms mapped by hand, and the Android app adds two more it can download; for any other photo the app relies on Gemini to find the fields.
 - The real Manipur form prints 11 Aadhaar cells for a 12-digit number (a quirk of the original form), so the 12 digits are spaced evenly across that row.
 
 ## Licence

@@ -1,6 +1,8 @@
-# Fillyyy (Android app)
+# Filly (Android app)
 
-Flutter app for the Fillyyy voice agent. It talks to the Node server in the repo root, which keeps the Gemini key (the key is never inside the app).
+Flutter app for the Filly voice agent (the code and app id still say "fillyyy"). How to install, set up Wispr Flow and use it: see the [main README](../README.md#android-app-filly).
+
+The app either calls Gemini directly (key built in at build time, or typed in on the phone) or, during development, goes through the Node server in the repo root, which keeps the key.
 
 ## Build for a phone (works on its own, no laptop)
 The phone calls Google's Gemini directly. The key is put in at build time and is never in the source:
