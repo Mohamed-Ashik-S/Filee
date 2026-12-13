@@ -12,6 +12,7 @@ import 'lab/speech_lab.dart';
 import 'screens/fill_screen.dart';
 import 'screens/home_screen.dart';
 import 'theme/aurora.dart';
+import 'theme/splash.dart';
 import 'voice.dart';
 
 const _bench = String.fromEnvironment('FILEE_BENCH');
@@ -56,11 +57,11 @@ class _FileeAppState extends State<FileeApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Filee',
+      title: 'Filly',
       debugShowCheckedModeBanner: false,
       theme: auroraTheme(),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
-      home: ListenableBuilder(
+      home: _opening(ListenableBuilder(
         listenable: widget.state,
         builder: (context, _) {
           final s = widget.state;
@@ -71,7 +72,10 @@ class _FileeAppState extends State<FileeApp> {
           if (s.session == null || s.turn == null) return HomeScreen(state: s);
           return FillScreen(state: s, voice: voice);
         },
-      ),
+      )),
     );
   }
+
+  /// The logo draws itself, then the app fades in. Lab benches start at once.
+  Widget _opening(Widget app) => _bench.isEmpty ? Splash(next: app) : app;
 }

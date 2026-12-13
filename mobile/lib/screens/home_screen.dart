@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../app_state.dart';
 import '../lab/lab_screen.dart';
 import '../theme/aurora.dart';
+import '../theme/logo.dart';
 import '../upload/upload_screen.dart';
 import '../ui_text.dart';
 
@@ -53,9 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
-                    const FileeLogo(),
+                    const FillyLogo(),
                     const SizedBox(width: 12),
-                    const Text('Filee', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -1)),
+                    const Text('Filly', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -1)),
                     const Spacer(),
                     if (showLab)
                       IconButton(

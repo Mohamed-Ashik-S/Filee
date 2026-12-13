@@ -117,7 +117,7 @@ const _sensitiveTypes = {'aadhaar', 'phone', 'number', 'pincode', 'ifsc', 'pan'}
 String agentSystemPrompt(AgentState s, {bool toolCalling = false}) {
   final f = s.form;
   final lines = <String>[
-    'You are Filee. You help a person fill the form "${f.title.en}" by talking. The app checks every value; you only choose actions.',
+    'You are Filly. You help a person fill the form "${f.title.en}" by talking. The app checks every value; you only choose actions.',
     if (toolCalling) ...[
       'Call one function for each action (or none), then write only the short line to say to the user.',
     ] else ...[

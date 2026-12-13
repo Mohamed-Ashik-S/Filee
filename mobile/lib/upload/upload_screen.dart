@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../theme/aurora.dart';
+import '../theme/logo.dart';
 import '../ui_text.dart';
 import 'photo_reader.dart';
 
@@ -116,7 +117,7 @@ class _UploadScreenState extends State<UploadScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Row(children: [FileeLogo(size: 32), SizedBox(width: 10), Text('Filee')])),
+      appBar: AppBar(title: const Row(children: [FillyLogo(size: 32), SizedBox(width: 10), Text('Filly')])),
       body: SafeArea(
         child: switch (step) {
           _Step.intro => _intro(),

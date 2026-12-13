@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../app_state.dart';
 import '../export/form_pdf.dart';
 import '../theme/aurora.dart';
+import '../theme/logo.dart';
 import '../ui_text.dart';
 import '../voice.dart';
 import '../widgets/form_preview.dart';
@@ -117,7 +118,7 @@ class _FillScreenState extends State<FillScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _home, tooltip: 'Home'),
-          title: const Row(children: [FileeLogo(size: 32), SizedBox(width: 10), Flexible(child: Text('Filee', maxLines: 1))]),
+          title: const Row(children: [FillyLogo(size: 32), SizedBox(width: 10), Flexible(child: Text('Filly', maxLines: 1))]),
           actions: [
             if (s.agent != null)
               Tooltip(

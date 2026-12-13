@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- assets/brand/filly-logo.svg without its tile: the adaptive icon's background supplies the teal -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.18" android:scaleY="0.18" android:translateX="9" android:translateY="6.12">
+        <path android:fillColor="#F6F3F0" android:pathData="M150,118 H318 L378,178 V336 A28,28 0 0 1 350,364 H232 L172,414 L180,364 H150 A28,28 0 0 1 122,336 V146 A28,28 0 0 1 150,118 Z" />
+        <path android:fillColor="#CFE3DD" android:pathData="M318,118 V158 A20,20 0 0 0 338,178 H378 Z" />
+        <path android:fillColor="#9CC7BC" android:pathData="M174,196 H282 A10,10 0 0 1 282,216 H174 A10,10 0 0 1 174,196 Z M174,242 H250 A10,10 0 0 1 250,262 H174 A10,10 0 0 1 174,242 Z" />
+        <path android:fillColor="#E3A98A" android:pathData="M164,301 A9,9 0 0 1 182,301 V317 A9,9 0 0 1 164,317 Z M198,291 A9,9 0 0 1 216,291 V327 A9,9 0 0 1 198,327 Z M232,305 A9,9 0 0 1 250,305 V313 A9,9 0 0 1 232,313 Z M266,295 A9,9 0 0 1 284,295 V323 A9,9 0 0 1 266,323 Z M300,307 A9,9 0 0 1 318,307 V311 A9,9 0 0 1 300,311 Z" />
+    </group>
+</vector>

@@ -43,7 +43,7 @@ Uint8List buildImagePdf(List<PdfImagePage> pages, {String title = ''}) {
   final pageIds = [for (var i = 0; i < pages.length; i++) 4 + i * 3];
   object('<< /Type /Catalog /Pages 2 0 R >>');
   object('<< /Type /Pages /Kids [${pageIds.map((id) => '$id 0 R').join(' ')}] /Count ${pages.length} >>');
-  object('<< /Title ${pdfString(title)} /Producer (Filee) >>');
+  object('<< /Title ${pdfString(title)} /Producer (Filly) >>');
   for (var i = 0; i < pages.length; i++) {
     final p = pages[i];
     final id = pageIds[i];

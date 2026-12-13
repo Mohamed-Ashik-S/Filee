@@ -3,7 +3,7 @@
          Flutter's debug and profile manifests add it only for hot reload during development. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
-        android:label="Filee"
+        android:label="Filly"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -93,22 +93,6 @@ class AuroraBorder extends StatelessWidget {
       );
 }
 
-/// The small teal square with a page on it.
-class FileeLogo extends StatelessWidget {
-  final double size;
-  const FileeLogo({super.key, this.size = 44});
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(color: teal, borderRadius: BorderRadius.circular(size * 0.29)),
-          child: Icon(Icons.description_outlined, color: Colors.white, size: size * 0.56),
-        ),
-      );
-}
-
 /// The assistant's round aurora avatar.
 class SparkAvatar extends StatelessWidget {
   const SparkAvatar({super.key});
