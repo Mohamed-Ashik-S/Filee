@@ -30,6 +30,12 @@ class MainActivity : FlutterActivity() {
                     if (url.startsWith("https://")) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     result.success(null)
                 }
+                // Online / Offline switch: open the on-device app if it is installed
+                "openOffline" -> {
+                    val offline = packageManager.getLaunchIntentForPackage("app.filee.offline")
+                    if (offline != null) startActivity(offline)
+                    result.success(offline != null)
+                }
                 else -> result.notImplemented()
             }
         }

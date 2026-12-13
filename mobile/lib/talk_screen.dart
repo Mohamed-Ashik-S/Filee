@@ -18,6 +18,7 @@ import 'logo.dart';
 import 'reading_view.dart';
 import 'format.dart';
 import 'models.dart';
+import 'offline_button.dart';
 import 'photo_guide.dart';
 import 'say.dart';
 import 'scan.dart';
@@ -750,6 +751,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         titleSpacing: 14,
         title: const _Brand(),
         actions: [
+          _offlineButton(),
           _langToggle(),
           IconButton(onPressed: _restart, icon: const Icon(Icons.refresh, color: muted), tooltip: 'Start again', visualDensity: VisualDensity.compact),
           _menu(),
@@ -900,6 +902,9 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
     );
   }
 
+  // Switches to the on-device app; anything being said or heard stops first
+  Widget _offlineButton() => OfflineButton(lang: lang, beforeOpen: interrupt);
+
   Widget _langToggle() {
     Widget side(String code, String label) => GestureDetector(
           onTap: () => setLang(code),
@@ -951,6 +956,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
               const _Logo(size: 44),
               const SizedBox(width: 12),
               const Expanded(child: Text('Filly', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -1, color: ink))),
+              _offlineButton(),
               // Settings: the Gemini API key lives here, out of the way
               if (Api.canChangeKey) IconButton(tooltip: t('keyButton'), onPressed: _askKey, icon: const Icon(Icons.settings_outlined, color: muted)),
             ]),

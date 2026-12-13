@@ -52,6 +52,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- the offline app, so the Offline button can open it -->
+        <package android:name="app.filee.offline"/>
         <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent>
