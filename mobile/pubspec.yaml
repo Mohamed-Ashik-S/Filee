@@ -63,6 +63,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/forms/
+    - assets/online/
     - assets/agent/
 
   # The following line ensures that the Material Icons font is

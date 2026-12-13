@@ -1,0 +1,301 @@
+{
+ "id": "nomination-da1",
+ "language": "en",
+ "sample": false,
+ "badges": false,
+ "title": {
+  "en": "Bank account nominee form (DA1)",
+  "hi": "बैंक खाते का नॉमिनी फ़ॉर्म (DA1)"
+ },
+ "keywords": [
+  "nomination",
+  "nominee",
+  "da1",
+  "da 1",
+  "da-1",
+  "नामांकन",
+  "नॉमिनी",
+  "नामिनी"
+ ],
+ "bring": [
+  {
+   "en": "Bank passbook (for the account number)",
+   "hi": "बैंक पासबुक (खाता नंबर के लिए)"
+  },
+  {
+   "en": "Your nominee's date of birth",
+   "hi": "नॉमिनी की जन्म तिथि"
+  }
+ ],
+ "download": {
+  "url": "https://IDBIbank.co.in/pdf/apply-now/Nomination-Form-DA1.pdf",
+  "pages": [
+   1
+  ],
+  "sha256": "d7d320e2361ca2922aba8b6e987465d338d9c8450ca684ac0629481e01390933",
+  "source": {
+   "en": "IDBI Bank's nomination form DA1",
+   "hi": "IDBI बैंक का नॉमिनेशन फ़ॉर्म DA1"
+  },
+  "page": "https://IDBIbank.co.in/pdf/apply-now/Nomination-Form-DA1.pdf",
+  "steps": [
+   {
+    "en": "Tap 'Open the form' below. It opens as a PDF.",
+    "hi": "नीचे 'फ़ॉर्म खोलें' दबाइए। यह PDF में खुलेगा।"
+   },
+   {
+    "en": "Tap the download button (the arrow) to save it.",
+    "hi": "सेव करने के लिए डाउनलोड बटन (तीर वाला) दबाइए।"
+   },
+   {
+    "en": "Come back here, tap 'I've got the form' and choose the file from Downloads.",
+    "hi": "यहाँ वापस आइए, 'फ़ॉर्म मिल गया' दबाइए और Downloads से फ़ाइल चुनिए।"
+   }
+  ]
+ },
+ "fields": [
+  {
+   "id": "depositor_name",
+   "type": "name",
+   "label": {
+    "en": "Account holder name",
+    "hi": "खाताधारक का नाम"
+   },
+   "question": {
+    "en": "What is your full name, as on the account?",
+    "hi": "खाते में लिखा आपका पूरा नाम क्या है?"
+   },
+   "box": {
+    "x": 0.12173,
+    "y": 0.18548,
+    "w": 0.35948,
+    "h": 0.02475
+   }
+  },
+  {
+   "id": "depositor_address",
+   "type": "text",
+   "label": {
+    "en": "Account holder address",
+    "hi": "खाताधारक का पता"
+   },
+   "question": {
+    "en": "What is your address?",
+    "hi": "आपका पता क्या है?"
+   },
+   "box": {
+    "x": 0.48938,
+    "y": 0.18548,
+    "w": 0.38889,
+    "h": 0.02475
+   }
+  },
+  {
+   "id": "branch",
+   "type": "text",
+   "label": {
+    "en": "Branch",
+    "hi": "ब्रांच"
+   },
+   "question": {
+    "en": "Which branch is your account in?",
+    "hi": "आपका खाता किस ब्रांच में है?"
+   },
+   "box": {
+    "x": 0.55392,
+    "y": 0.24003,
+    "w": 0.13725,
+    "h": 0.0149
+   }
+  },
+  {
+   "id": "account_type",
+   "type": "choice",
+   "label": {
+    "en": "Type of account",
+    "hi": "खाते का प्रकार"
+   },
+   "question": {
+    "en": "Is it a savings account, current account or a deposit?",
+    "hi": "यह सेविंग्स खाता है, करंट खाता है या डिपॉज़िट?"
+   },
+   "options": [
+    {
+     "en": "Savings",
+     "hi": "सेविंग्स",
+     "aliases": [
+      "savings",
+      "saving",
+      "sb",
+      "बचत",
+      "सेविंग",
+      "सेविंग्स"
+     ]
+    },
+    {
+     "en": "Current",
+     "hi": "करंट",
+     "aliases": [
+      "current",
+      "चालू",
+      "करंट"
+     ]
+    },
+    {
+     "en": "Fixed deposit",
+     "hi": "फ़िक्स्ड डिपॉज़िट",
+     "aliases": [
+      "fixed deposit",
+      "fd",
+      "एफडी",
+      "फ़िक्स्ड"
+     ]
+    },
+    {
+     "en": "Recurring deposit",
+     "hi": "रेकरिंग डिपॉज़िट",
+     "aliases": [
+      "recurring deposit",
+      "rd",
+      "आरडी"
+     ]
+    }
+   ],
+   "box": {
+    "x": 0.12173,
+    "y": 0.28548,
+    "w": 0.23693,
+    "h": 0.02475
+   }
+  },
+  {
+   "id": "account_number",
+   "type": "number",
+   "label": {
+    "en": "Account number",
+    "hi": "खाता नंबर"
+   },
+   "question": {
+    "en": "Please type your account number.",
+    "hi": "कृपया अपना खाता नंबर टाइप करें।"
+   },
+   "help": {
+    "en": "The account number is printed on the first page of your passbook or on your cheque book.",
+    "hi": "खाता नंबर पासबुक के पहले पेज पर या चेक बुक पर छपा होता है।"
+   },
+   "box": {
+    "x": 0.36683,
+    "y": 0.28548,
+    "w": 0.23693,
+    "h": 0.02475
+   }
+  },
+  {
+   "id": "nominee_name",
+   "type": "name",
+   "label": {
+    "en": "Nominee name",
+    "hi": "नॉमिनी का नाम"
+   },
+   "question": {
+    "en": "Who do you want as your nominee? Please tell me their full name.",
+    "hi": "आप किसे नॉमिनी बनाना चाहते हैं? उनका पूरा नाम बताइए।"
+   },
+   "box": {
+    "x": 0.46765,
+    "y": 0.34207,
+    "w": 0.41275,
+    "h": 0.0127
+   }
+  },
+  {
+   "id": "nominee_address",
+   "type": "text",
+   "label": {
+    "en": "Nominee address",
+    "hi": "नॉमिनी का पता"
+   },
+   "question": {
+    "en": "What is your nominee's address?",
+    "hi": "नॉमिनी का पता क्या है?"
+   },
+   "box": {
+    "x": 0.46765,
+    "y": 0.35659,
+    "w": 0.41275,
+    "h": 0.01283
+   }
+  },
+  {
+   "id": "relationship",
+   "type": "text",
+   "label": {
+    "en": "Relationship with the account holder",
+    "hi": "खाताधारक से रिश्ता"
+   },
+   "question": {
+    "en": "How is the nominee related to you?",
+    "hi": "नॉमिनी आपके क्या लगते हैं?"
+   },
+   "box": {
+    "x": 0.46765,
+    "y": 0.37124,
+    "w": 0.41275,
+    "h": 0.01283
+   }
+  },
+  {
+   "id": "nominee_age",
+   "type": "number",
+   "label": {
+    "en": "Nominee age",
+    "hi": "नॉमिनी की उम्र"
+   },
+   "question": {
+    "en": "Age",
+    "hi": "उम्र"
+   },
+   "derive": {
+    "from": "nominee_dob",
+    "as": "age"
+   },
+   "box": {
+    "x": 0.46765,
+    "y": 0.38588,
+    "w": 0.41275,
+    "h": 0.0127
+   }
+  },
+  {
+   "id": "nominee_dob",
+   "type": "date",
+   "label": {
+    "en": "Nominee date of birth",
+    "hi": "नॉमिनी की जन्म तिथि"
+   },
+   "question": {
+    "en": "What is your nominee's date of birth?",
+    "hi": "नॉमिनी की जन्म तिथि क्या है?"
+   },
+   "box": {
+    "x": 0.46765,
+    "y": 0.4004,
+    "w": 0.41275,
+    "h": 0.0127
+   }
+  }
+ ],
+ "handSteps": [
+  {
+   "id": "sign",
+   "label": {
+    "en": "Sign",
+    "hi": "साइन"
+   },
+   "text": {
+    "en": "Sign, and have two witnesses sign if you use a thumb impression.",
+    "hi": "साइन करें; अंगूठा लगाएँ तो दो गवाहों के साइन भी कराएँ।"
+   }
+  }
+ ]
+}

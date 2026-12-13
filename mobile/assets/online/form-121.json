@@ -1,0 +1,615 @@
+{
+ "id": "form-121",
+ "language": "en",
+ "sample": false,
+ "badges": false,
+ "title": {
+  "en": "Form No. 121 (tax declaration, replaces 15G/15H)",
+  "hi": "फ़ॉर्म नंबर 121 (टैक्स घोषणा, 15G/15H की जगह)"
+ },
+ "keywords": [
+  "121",
+  "form 121",
+  "15g",
+  "15h",
+  "15 g",
+  "15 h",
+  "tds",
+  "tax declaration",
+  "no tds",
+  "फ़ॉर्म 121",
+  "फॉर्म 121",
+  "टीडीएस"
+ ],
+ "bring": [
+  {
+   "en": "PAN card",
+   "hi": "पैन कार्ड"
+  },
+  {
+   "en": "Details of the income (for example your fixed deposit)",
+   "hi": "आय की जानकारी (जैसे आपकी फ़िक्स्ड डिपॉज़िट)"
+  }
+ ],
+ "download": {
+  "url": "https://www.idbi.bank.in/pdf/Form-121.pdf",
+  "pages": [
+   1,
+   2
+  ],
+  "sha256": "5fbb1a3f06c801ee8f524c574d73849c2c25b483de86cf76cb92f44b02e0d100",
+  "source": {
+   "en": "IDBI Bank's copy of the Income Tax Department form",
+   "hi": "आयकर विभाग के फ़ॉर्म की IDBI बैंक वाली कॉपी"
+  },
+  "page": "https://www.idbi.bank.in/pdf/Form-121.pdf",
+  "steps": [
+   {
+    "en": "Tap 'Open the form' below. It opens as a PDF.",
+    "hi": "नीचे 'फ़ॉर्म खोलें' दबाइए। यह PDF में खुलेगा।"
+   },
+   {
+    "en": "Tap the download button (the arrow) to save it.",
+    "hi": "सेव करने के लिए डाउनलोड बटन (तीर वाला) दबाइए।"
+   },
+   {
+    "en": "Come back here, tap 'I've got the form' and choose the file from Downloads.",
+    "hi": "यहाँ वापस आइए, 'फ़ॉर्म मिल गया' दबाइए और Downloads से फ़ाइल चुनिए।"
+   }
+  ]
+ },
+ "fields": [
+  {
+   "id": "full_name",
+   "type": "name",
+   "label": {
+    "en": "Name",
+    "hi": "नाम"
+   },
+   "question": {
+    "en": "What is your full name?",
+    "hi": "आपका पूरा नाम क्या है?"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.16449,
+    "w": 0.21462,
+    "h": 0.01235
+   }
+  },
+  {
+   "id": "address",
+   "type": "text",
+   "label": {
+    "en": "Address",
+    "hi": "पता"
+   },
+   "question": {
+    "en": "What is your address?",
+    "hi": "आपका पता क्या है?"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.17862,
+    "w": 0.21462,
+    "h": 0.01241
+   }
+  },
+  {
+   "id": "pan",
+   "type": "pan",
+   "label": {
+    "en": "PAN",
+    "hi": "पैन"
+   },
+   "question": {
+    "en": "Please type your PAN.",
+    "hi": "कृपया अपना पैन टाइप करें।"
+   },
+   "help": {
+    "en": "Your PAN is the 10-character number on your PAN card, like ABCDE1234F.",
+    "hi": "पैन आपके पैन कार्ड पर लिखा 10 अक्षरों का नंबर है, जैसे ABCDE1234F।"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.19281,
+    "w": 0.21462,
+    "h": 0.01241
+   }
+  },
+  {
+   "id": "status",
+   "type": "choice",
+   "label": {
+    "en": "Status",
+    "hi": "स्थिति"
+   },
+   "question": {
+    "en": "Are you filling this as an individual or for a HUF?",
+    "hi": "आप यह अपने लिए भर रहे हैं या HUF के लिए?"
+   },
+   "options": [
+    {
+     "en": "Individual",
+     "hi": "व्यक्तिगत",
+     "aliases": [
+      "individual",
+      "myself",
+      "me",
+      "self",
+      "अपने लिए",
+      "व्यक्तिगत",
+      "khud"
+     ]
+    },
+    {
+     "en": "HUF",
+     "hi": "HUF",
+     "aliases": [
+      "huf",
+      "hindu undivided family",
+      "हिंदू अविभाजित परिवार"
+     ]
+    }
+   ],
+   "box": {
+    "x": 0.66067,
+    "y": 0.20701,
+    "w": 0.21462,
+    "h": 0.01247
+   }
+  },
+  {
+   "id": "residential_status",
+   "type": "choice",
+   "label": {
+    "en": "Residential status",
+    "hi": "निवास की स्थिति"
+   },
+   "question": {
+    "en": "Do you live in India?",
+    "hi": "क्या आप भारत में रहते हैं?"
+   },
+   "options": [
+    {
+     "en": "Resident",
+     "hi": "निवासी",
+     "aliases": [
+      "resident",
+      "yes",
+      "india",
+      "haan",
+      "हाँ",
+      "निवासी",
+      "भारत"
+     ]
+    },
+    {
+     "en": "Non-resident",
+     "hi": "अनिवासी",
+     "aliases": [
+      "non-resident",
+      "nri",
+      "abroad",
+      "no",
+      "nahi",
+      "नहीं",
+      "विदेश"
+     ]
+    }
+   ],
+   "box": {
+    "x": 0.66067,
+    "y": 0.22126,
+    "w": 0.21462,
+    "h": 0.01229
+   }
+  },
+  {
+   "id": "senior",
+   "type": "choice",
+   "label": {
+    "en": "Age 60 or more",
+    "hi": "60 साल या उससे ज़्यादा उम्र"
+   },
+   "question": {
+    "en": "Are you 60 years old or more?",
+    "hi": "क्या आपकी उम्र 60 साल या उससे ज़्यादा है?"
+   },
+   "options": [
+    {
+     "en": "Yes",
+     "hi": "हाँ",
+     "aliases": [
+      "yes",
+      "haan",
+      "han",
+      "ha",
+      "हाँ",
+      "हां",
+      "जी हाँ"
+     ]
+    },
+    {
+     "en": "No",
+     "hi": "नहीं",
+     "aliases": [
+      "no",
+      "nahi",
+      "nahin",
+      "नहीं",
+      "नही"
+     ]
+    }
+   ],
+   "erase": true,
+   "box": {
+    "x": 0.66067,
+    "y": 0.23533,
+    "w": 0.21462,
+    "h": 0.02067
+   }
+  },
+  {
+   "id": "email",
+   "type": "email",
+   "label": {
+    "en": "Email",
+    "hi": "ईमेल"
+   },
+   "question": {
+    "en": "Please type your email.",
+    "hi": "कृपया अपना ईमेल टाइप करें।"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.25778,
+    "w": 0.21462,
+    "h": 0.01241
+   }
+  },
+  {
+   "id": "mobile",
+   "type": "phone",
+   "label": {
+    "en": "Contact number",
+    "hi": "संपर्क नंबर"
+   },
+   "question": {
+    "en": "Please type your mobile number.",
+    "hi": "कृपया अपना मोबाइल नंबर टाइप करें।"
+   },
+   "box": {
+    "x": 0.74437,
+    "y": 0.27197,
+    "w": 0.13092,
+    "h": 0.02328
+   }
+  },
+  {
+   "id": "tax_year",
+   "type": "text",
+   "label": {
+    "en": "Tax year",
+    "hi": "कर वर्ष"
+   },
+   "question": {
+    "en": "Tax year",
+    "hi": "कर वर्ष"
+   },
+   "derive": {
+    "as": "taxyear"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.29703,
+    "w": 0.21462,
+    "h": 0.01247
+   }
+  },
+  {
+   "id": "income_nature",
+   "type": "text",
+   "label": {
+    "en": "Nature of income",
+    "hi": "आय का प्रकार"
+   },
+   "question": {
+    "en": "What is the income from, for example interest on a fixed deposit?",
+    "hi": "यह आय किससे है, जैसे फ़िक्स्ड डिपॉज़िट का ब्याज?"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.32815,
+    "w": 0.21462,
+    "h": 0.01241
+   }
+  },
+  {
+   "id": "income_amount",
+   "type": "number",
+   "label": {
+    "en": "Estimated income for this declaration",
+    "hi": "इस घोषणा की अनुमानित आय"
+   },
+   "question": {
+    "en": "About how much is this income in the year, in rupees?",
+    "hi": "साल में यह आय लगभग कितने रुपये है?"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.34234,
+    "w": 0.21462,
+    "h": 0.01247
+   }
+  },
+  {
+   "id": "filed_before",
+   "type": "choice",
+   "label": {
+    "en": "Other Form 121 filed this year",
+    "hi": "इस साल भरे गए दूसरे फ़ॉर्म 121"
+   },
+   "question": {
+    "en": "Have you already given a Form 121 to anyone else this year?",
+    "hi": "क्या आपने इस साल पहले भी किसी को फ़ॉर्म 121 दिया है?"
+   },
+   "options": [
+    {
+     "en": "Yes",
+     "hi": "हाँ",
+     "aliases": [
+      "yes",
+      "haan",
+      "han",
+      "ha",
+      "हाँ",
+      "हां",
+      "जी हाँ"
+     ]
+    },
+    {
+     "en": "No",
+     "hi": "नहीं",
+     "aliases": [
+      "no",
+      "nahi",
+      "nahin",
+      "नहीं",
+      "नही"
+     ]
+    }
+   ],
+   "erase": true,
+   "box": {
+    "x": 0.66067,
+    "y": 0.35659,
+    "w": 0.21462,
+    "h": 0.02055
+   }
+  },
+  {
+   "id": "filed_count",
+   "type": "number",
+   "label": {
+    "en": "How many Form 121 filed earlier",
+    "hi": "पहले कितने फ़ॉर्म 121 भरे"
+   },
+   "question": {
+    "en": "How many did you give before?",
+    "hi": "पहले कितने दिए थे?"
+   },
+   "help": {
+    "en": "Only if Form 121 was given earlier this year; otherwise leave it empty.",
+    "hi": "सिर्फ़ तभी, जब इस साल पहले फ़ॉर्म 121 दिया हो; नहीं तो खाली छोड़ें।"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.37892,
+    "w": 0.21462,
+    "h": 0.01247
+   }
+  },
+  {
+   "id": "filed_amount",
+   "type": "number",
+   "label": {
+    "en": "Income in the earlier Form 121",
+    "hi": "पहले वाले फ़ॉर्म 121 की आय"
+   },
+   "question": {
+    "en": "What was the total income in those forms, in rupees?",
+    "hi": "उन फ़ॉर्म में कुल आय कितने रुपये थी?"
+   },
+   "help": {
+    "en": "Only if Form 121 was given earlier this year; otherwise leave it empty.",
+    "hi": "सिर्फ़ तभी, जब इस साल पहले फ़ॉर्म 121 दिया हो; नहीं तो खाली छोड़ें।"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.39317,
+    "w": 0.21462,
+    "h": 0.02061
+   }
+  },
+  {
+   "id": "declared_total",
+   "type": "number",
+   "label": {
+    "en": "Total income declared this year",
+    "hi": "इस साल घोषित कुल आय"
+   },
+   "question": {
+    "en": "Total",
+    "hi": "कुल"
+   },
+   "derive": {
+    "from": "income_amount+filed_amount",
+    "as": "sum"
+   },
+   "box": {
+    "x": 0.66067,
+    "y": 0.41556,
+    "w": 0.21462,
+    "h": 0.02886
+   }
+  },
+  {
+   "id": "total_income",
+   "type": "number",
+   "label": {
+    "en": "Estimated total income of the year",
+    "hi": "साल की कुल अनुमानित आय"
+   },
+   "question": {
+    "en": "What is your total income for the whole year, from everything, in rupees?",
+    "hi": "पूरे साल की आपकी कुल आय, सब मिलाकर, कितने रुपये है?"
+   },
+   "box": {
+    "x": 0.65983,
+    "y": 0.54513,
+    "w": 0.21546,
+    "h": 0.02061
+   }
+  },
+  {
+   "id": "decl_name",
+   "type": "name",
+   "label": {
+    "en": "Name in the declaration",
+    "hi": "घोषणा में नाम"
+   },
+   "question": {
+    "en": "Name",
+    "hi": "नाम"
+   },
+   "derive": {
+    "from": "full_name",
+    "as": "copy"
+   },
+   "box": {
+    "x": 0.1395,
+    "y": 0.688,
+    "w": 0.09412,
+    "h": 0.0076
+   }
+  },
+  {
+   "id": "decl_pan",
+   "type": "text",
+   "label": {
+    "en": "PAN in the declaration",
+    "hi": "घोषणा में पैन"
+   },
+   "question": {
+    "en": "PAN",
+    "hi": "पैन"
+   },
+   "derive": {
+    "from": "pan",
+    "as": "copy"
+   },
+   "box": {
+    "x": 0.51092,
+    "y": 0.688,
+    "w": 0.07899,
+    "h": 0.0076
+   }
+  },
+  {
+   "id": "decl_tax_year",
+   "type": "text",
+   "label": {
+    "en": "Tax year in the declaration",
+    "hi": "घोषणा में कर वर्ष"
+   },
+   "question": {
+    "en": "Tax year",
+    "hi": "कर वर्ष"
+   },
+   "derive": {
+    "as": "taxyear"
+   },
+   "box": {
+    "x": 0.69244,
+    "y": 0.75451,
+    "w": 0.05546,
+    "h": 0.00819
+   }
+  },
+  {
+   "id": "place",
+   "type": "text",
+   "label": {
+    "en": "Place",
+    "hi": "स्थान"
+   },
+   "question": {
+    "en": "Which town or city are you signing this in?",
+    "hi": "आप यह किस शहर या कस्बे में साइन कर रहे हैं?"
+   },
+   "box": {
+    "x": 0.17143,
+    "y": 0.82637,
+    "w": 0.24706,
+    "h": 0.00879
+   }
+  },
+  {
+   "id": "date",
+   "type": "date",
+   "label": {
+    "en": "Date",
+    "hi": "तारीख़"
+   },
+   "question": {
+    "en": "Date",
+    "hi": "तारीख़"
+   },
+   "derive": {
+    "as": "today"
+   },
+   "box": {
+    "x": 0.16471,
+    "y": 0.84418,
+    "w": 0.25378,
+    "h": 0.00879
+   }
+  },
+  {
+   "id": "sign_name",
+   "type": "name",
+   "label": {
+    "en": "Name under the signature",
+    "hi": "साइन के नीचे नाम"
+   },
+   "question": {
+    "en": "Name",
+    "hi": "नाम"
+   },
+   "derive": {
+    "from": "full_name",
+    "as": "copy"
+   },
+   "box": {
+    "x": 0.59832,
+    "y": 0.84418,
+    "w": 0.28235,
+    "h": 0.00879
+   }
+  }
+ ],
+ "handSteps": [
+  {
+   "id": "sign",
+   "label": {
+    "en": "Sign",
+    "hi": "साइन"
+   },
+   "text": {
+    "en": "Sign as the declarant on page 2.",
+    "hi": "पेज 2 पर घोषणाकर्ता की जगह साइन करें।"
+   }
+  }
+ ]
+}

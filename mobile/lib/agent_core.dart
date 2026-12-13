@@ -6,7 +6,7 @@ import 'format.dart';
 import 'models.dart';
 
 // ---------- how each field is collected ----------
-const _typedTypes = ['aadhaar', 'phone', 'ifsc', 'email'];
+const _typedTypes = ['aadhaar', 'phone', 'ifsc', 'email', 'pan'];
 /// The account NUMBER only: "Account holder name", "Type of account" and the like are not numbers
 bool isAccountNumber(FieldDef f) => (f.type == 'number' || f.type == 'text')
     && RegExp('account', caseSensitive: false).hasMatch(f.id)
@@ -20,15 +20,41 @@ String inputMethod(FieldDef f) {
   return 'voice';
 }
 
-bool isAuto(FormDef form, FieldDef f) =>
-    f.derive != null && (f.derive!.as == 'today' || form.fields.any((g) => g.id == f.derive!.from));
+/// Values worked out without any answer: today's date and the tax year
+const _fromNothing = {'today', 'taxyear'};
 
+/// The fields a derived value is worked out from: "amount", or "a+b" for a sum
+List<String> deriveSources(Derive d) => (d.from ?? '').split('+').where((x) => x.isNotEmpty).toList();
+
+bool isAuto(FormDef form, FieldDef f) {
+  final d = f.derive;
+  if (d == null) return false;
+  if (_fromNothing.contains(d.as)) return true;
+  final from = deriveSources(d);
+  return from.isNotEmpty && from.every((id) => form.fields.any((g) => g.id == id));
+}
+
+/// Derived values: today, taxyear, words (amount in words), age (from a date of birth),
+/// copy (the same answer written again, as in a declaration) and sum (a total of other fields)
 String derivedValue(FieldDef f, Map<String, String> answers, [String formLang = 'en']) {
   final d = f.derive;
   if (d == null) return '';
   if (d.as == 'today') return todayDdMmYyyy();
+  if (d.as == 'taxyear') return taxYear();
+  if (d.as == 'sum') {
+    final parts = deriveSources(d).map((id) => answers[id] ?? '').toList();
+    if (parts.isEmpty || parts.first.isEmpty) return '';
+    var total = 0;
+    for (final p in parts.where((p) => p.isNotEmpty)) {
+      final n = int.tryParse(p);
+      if (n == null) return '';
+      total += n;
+    }
+    return '$total';
+  }
   final src = answers[d.from];
   if (src == null || src.isEmpty) return '';
+  if (d.as == 'copy') return src;
   if (d.as == 'words') return (formLang == 'hi' ? hindiAmountInWords(src, bare: d.bare) : amountInWords(src, bare: d.bare, rupees: d.rupees)) ?? '';
   final age = ageFromDob(src);
   return age == null ? '' : '$age';
@@ -81,7 +107,7 @@ class Masker {
 }
 
 class Awaiting {
-  final String kind; // typing, confirm, review, photo
+  final String kind; // typing, confirm, review, photo, search (web links), fetch (downloading a known form)
   final List<String> ids;
   const Awaiting(this.kind, [this.ids = const []]);
 }
@@ -113,12 +139,12 @@ void openFormIn(Session s, FormDef form) {
   s.typed.clear(); s.confirmed.clear(); s.unconfirmed.clear(); s.skipped.clear(); s.typingDeclined.clear();
   s.review = 'not shown';
   s.awaiting = null;
-  for (final f in form.fields) { if (f.derive?.as == 'today') s.answers[f.id] = todayDdMmYyyy(); }
+  for (final f in form.fields) { if (_fromNothing.contains(f.derive?.as)) s.answers[f.id] = derivedValue(f, s.answers); }
 }
 
 void _recomputeDerived(Session s, String changedId) {
   for (final f in s.form!.fields) {
-    if (f.derive?.from == changedId) {
+    if (f.derive != null && deriveSources(f.derive!).contains(changedId)) {
       final v = derivedValue(f, s.answers, s.formLang);
       if (v.isNotEmpty) s.answers[f.id] = v; else s.answers.remove(f.id);
     }
@@ -146,13 +172,14 @@ const _reasons = {
   'errEmpty': 'the value is empty', 'errDate': 'not a valid date', 'errFuture': 'a date of birth cannot be in the future',
   'errPhone': 'a mobile number has 10 digits and starts with 6, 7, 8 or 9', 'errAadhaar': 'an Aadhaar number has 12 digits',
   'errPincode': 'a PIN code has 6 digits', 'errEmail': 'not a valid email address', 'errIfsc': 'an IFSC code has 11 characters, like SBIN0001234',
+  'errPan': 'a PAN has 10 characters, like ABCDE1234F',
   'errNumber': 'not a valid number', 'errName': 'not a valid name', 'errChoice': 'not one of the options',
 };
 /// Short reasons shown to the person on the keypad
 const reasonsHi = {
   'errEmpty': 'कुछ भी नहीं लिखा गया', 'errDate': 'तारीख सही नहीं है', 'errPhone': 'मोबाइल नंबर 10 अंकों का होता है',
   'errAadhaar': 'आधार नंबर 12 अंकों का होता है', 'errPincode': 'पिन कोड 6 अंकों का होता है', 'errEmail': 'ईमेल सही नहीं है',
-  'errIfsc': 'IFSC कोड 11 अक्षरों का होता है, जैसे SBIN0001234', 'errNumber': 'नंबर सही नहीं है', 'account': 'खाता नंबर 9 से 18 अंकों का होता है',
+  'errIfsc': 'IFSC कोड 11 अक्षरों का होता है, जैसे SBIN0001234', 'errPan': 'पैन 10 अक्षरों का होता है, जैसे ABCDE1234F', 'errNumber': 'नंबर सही नहीं है', 'account': 'खाता नंबर 9 से 18 अंकों का होता है',
 };
 
 String _norm(String s) => toAsciiDigits(s).toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}\s]', unicode: true), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -335,7 +362,8 @@ Future<ToolResult> execTool(Session s, String name, Map args, AgentUi ui) async 
       if (name.isEmpty) return const ToolResult({'error': 'ask which form first'});
       s.awaiting = const Awaiting('search');
       await ui.findFormOnline(name);
-      return const ToolResult({'ok': true, 'note': 'the app is showing web links; wait for the person'}, true);
+      if (s.awaiting?.kind == 'fetch') return const ToolResult({'ok': true, 'note': 'the app is downloading the official form and will tell you when it is open'}, true);
+      return const ToolResult({'ok': true, 'note': 'the app is showing web links and tells the person how to bring the form back; say nothing more and wait'}, true);
     case 'request_photo':
       s.awaiting = const Awaiting('photo');
       await ui.requestPhoto();
@@ -562,7 +590,7 @@ FieldDef? askedTypedField(Session s, String said) {
   if (s.form == null || s.awaiting != null || s.unconfirmed.isNotEmpty) return null;
   const words = {
     'phone': r'mobile|phone|contact number|मोबाइल|फ़ोन|फोन', 'aadhaar': r'aadhaa?r|adhar|आधार',
-    'ifsc': r'ifsc|आईएफ', 'email': r'e-?mail|ईमेल|ई-मेल',
+    'ifsc': r'ifsc|आईएफ', 'email': r'e-?mail|ईमेल|ई-मेल', 'pan': r'\bpan\b|पैन',
   };
   FieldDef? best;
   var at = said.length;
@@ -583,7 +611,7 @@ FieldDef? askedTypedField(Session s, String said) {
     final typing = s.form?.fields.where((f) => s.awaiting!.ids.contains(f.id)).firstOrNull;
     if (typing != null) return (key: 'askType', field: typing);
   }
-  const byKind = {'typing': 'typeWhy', 'confirm': 'confirmTitle', 'review': 'reviewTitle', 'photo': 'photoWhy', 'search': 'searchWhy'};
+  const byKind = {'typing': 'typeWhy', 'confirm': 'confirmTitle', 'review': 'reviewTitle', 'photo': 'photoWhy', 'search': 'searchWhy', 'fetch': 'fetchTitle'};
   final k = byKind[s.awaiting?.kind];
   if (k != null) return (key: k, field: null);
   final m = s.form == null ? const <FieldDef>[] : missing(s);

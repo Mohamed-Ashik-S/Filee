@@ -16,9 +16,11 @@ import 'form_painter.dart' hide ink;
 import 'key_store.dart';
 import 'logo.dart';
 import 'reading_view.dart';
+import 'fetch_view.dart';
 import 'format.dart';
 import 'models.dart';
 import 'offline_button.dart';
+import 'online_forms.dart';
 import 'photo_guide.dart';
 import 'say.dart';
 import 'scan.dart';
@@ -52,6 +54,11 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   final chatScroll = ScrollController();
   final msgs = <Msg>[];
   Session? session;
+  /// Forms that can be fetched from the internet (online_forms.dart)
+  List<OnlineForm> onlineForms = const [];
+  /// The form being fetched from the internet, shown with the search animation
+  OnlineForm? fetching;
+  bool fetchDone = false;
   ui.Image? formImage;
   String? highlightId;
   /// The photo being read, shown with the reading screen until the form comes back
@@ -99,7 +106,8 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       final img = '${j['image']}'.replaceFirst(RegExp(r'^forms/'), '').replaceFirst(RegExp(r'\.svg$'), '.png');
       forms.add(FormDef.fromJson(j, imageAsset: 'assets/forms/$img'));
     }
-    setState(() => session = Session(forms)..lang = lang);
+    final online = await loadOnlineForms();
+    setState(() { onlineForms = online; session = Session(forms)..lang = lang; });
   }
 
   // ---------- small helpers ----------
@@ -212,9 +220,17 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
 
   @override
   Future<void> findFormOnline(String name) async {
+    // A form we know: download the official PDF and open it, without waiting here (the turn ends,
+    // and the app tells the agent when the form is open)
+    final known = matchOnline(name, onlineForms);
+    if (known != null) { session!.awaiting = const Awaiting('fetch'); unawaited(_fetchKnown(known)); return; }
     openPanel(t('searchTitle'), (ctx) => Row(children: [const CircularProgressIndicator(), const SizedBox(width: 14), Expanded(child: Text(t('searching')))]));
     final links = await api.searchForm(name);
     if (!mounted || session!.awaiting?.kind != 'search') return;
+    // Not a form we can download: say so plainly, and how to bring it back
+    final line = t('searchFailed');
+    addMsg('fillyyy', line);
+    sayAloud([line]);
     void open(String url) => _kbChannel.invokeMethod('openUrl', url);
     openPanel(t('searchTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(t('searchWhy'), style: const TextStyle(color: muted, fontSize: 15)),
@@ -226,8 +242,87 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         ),
       OutlinedButton.icon(onPressed: () => open(Uri.https('www.google.com', '/search', {'q': '$name blank form pdf'}).toString()), icon: const Icon(Icons.search, color: teal), label: Text(t('searchGoogle'))),
       const SizedBox(height: 8),
-      FilledButton.icon(onPressed: () { closeSheet(); session!.awaiting = null; _photo(ImageSource.gallery); }, icon: const Icon(Icons.image), label: Text(t('choosePhoto'))),
+      FilledButton.icon(onPressed: _gotTheForm, icon: const Icon(Icons.file_open_outlined), label: Text(t('gotForm'))),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(onPressed: () { closeSheet(); session!.awaiting = null; _photo(ImageSource.gallery); }, icon: const Icon(Icons.image, color: teal), label: Text(t('choosePhoto'))),
     ]), onDismiss: () { if (session!.awaiting?.kind == 'search') session!.awaiting = null; });
+  }
+
+  /// "idbi.bank.in": the website a form comes from, as shown while fetching it
+  String _site(OnlineForm f) => Uri.parse(f.url).host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+
+  Future<void> _fetchKnown(OnlineForm f) async {
+    focus.unfocus(); // the keyboard would cover the steps
+    setState(() { fetching = f; fetchDone = false; });
+    // The search screen stays up for all its steps, even when the download is quicker
+    final minimum = Future.delayed(FetchView.stepTime * 4);
+    final pdf = await downloadPdf(f.url);
+    final page = pdf == null ? null : await FormFiles.render(pdf, f.pages);
+    await minimum;
+    if (!mounted) return;
+    if (session!.awaiting?.kind != 'fetch') { setState(() => fetching = null); return; } // the person moved on
+    if (page != null) {
+      setState(() => fetchDone = true);
+      await Future.delayed(const Duration(milliseconds: 600));
+      if (!mounted) return;
+    }
+    setState(() => fetching = null);
+    if (page == null) { _fetchFailed(f); return; }
+    if (page.sha256 == f.sha256) {
+      await _openFetched(f.toForm(page.image), '[app: "${f.title.en}" was downloaded from ${f.source.en} and is open; ask the first question]');
+    } else {
+      // The website changed the file, so the hand-made positions may not fit: read it like a photo
+      await _readFormImage(page.image);
+    }
+  }
+
+  /// The download did not work: the link, short steps, and a way back with the file
+  void _fetchFailed(OnlineForm f) {
+    session!.awaiting = const Awaiting('search');
+    final line = t('fetchFailed');
+    addMsg('fillyyy', line);
+    sayAloud([line]);
+    openPanel(f.title.of(lang), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(t('fetchFrom').replaceAll('{source}', f.source.of(lang)), style: const TextStyle(color: muted, fontSize: 15)),
+      const SizedBox(height: 10),
+      for (var i = 0; i < f.steps.length; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            CircleAvatar(radius: 12, backgroundColor: mint, child: Text('${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: teal))),
+            const SizedBox(width: 10),
+            Expanded(child: Text(f.steps[i].of(lang), style: const TextStyle(fontSize: 15, height: 1.3))),
+          ]),
+        ),
+      const SizedBox(height: 4),
+      OutlinedButton.icon(onPressed: () => _kbChannel.invokeMethod('openUrl', f.page), icon: const Icon(Icons.open_in_new, color: teal), label: Text(t('openForm'))),
+      const SizedBox(height: 8),
+      FilledButton.icon(onPressed: _gotTheForm, icon: const Icon(Icons.file_open_outlined), label: Text(t('gotForm'))),
+      TextButton(onPressed: () { closeSheet(); session!.awaiting = null; _photo(ImageSource.camera); }, child: Text(t('photoInstead'))),
+    ]), onDismiss: () { if (session!.awaiting?.kind == 'search') session!.awaiting = null; });
+  }
+
+  /// "I've got the form": a PDF or picture from the phone (usually Downloads)
+  Future<void> _gotTheForm() async {
+    final file = await FormFiles.pick();
+    if (file == null || !mounted) return; // nothing chosen: the panel stays open
+    if (!file.pdf) { closeSheet(); session!.awaiting = null; await _readFormImage(file.bytes); return; }
+    var page = await FormFiles.render(file.bytes, const [1]);
+    if (!mounted) return;
+    if (page == null) { addMsg('err', t('fileUnreadable')); return; }
+    closeSheet();
+    session!.awaiting = null;
+    final known = onlineForms.where((f) => f.sha256 == page!.sha256).firstOrNull;
+    if (known == null) { await _readFormImage(page.image); return; }
+    if (known.pages.length > 1 || known.pages.first != 1) page = await FormFiles.render(file.bytes, known.pages) ?? page;
+    await _openFetched(known.toForm(page.image), '[app: the person chose "${known.title.en}" from their phone and it is open; ask the first question]');
+  }
+
+  Future<void> _openFetched(FormDef form, String note) async {
+    session!.awaiting = null;
+    openFormIn(session!, form);
+    await openForm(form);
+    send(note, hidden: true);
   }
 
   @override
@@ -238,8 +333,11 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       FilledButton.icon(onPressed: () { closeSheet(); _photo(ImageSource.camera); }, icon: const Icon(Icons.photo_camera), label: Text(t('takePhoto'))),
       const SizedBox(height: 8),
       OutlinedButton.icon(onPressed: () { closeSheet(); _photo(ImageSource.gallery); }, icon: const Icon(Icons.image), label: Text(t('choosePhoto'))),
+      TextButton(onPressed: () => userSays(t('noFormCopy')), child: Text(t('noFormCopy'))),
     ]), onDismiss: () {
-      if (session!.awaiting?.kind == 'photo') { session!.awaiting = null; send('[app: the person closed the camera without a photo]', hidden: true); }
+      // Closing the photo screen is not "I don't have the form": the agent is not told, and waits
+      // for the person to speak
+      if (session!.awaiting?.kind == 'photo') session!.awaiting = null;
     });
     pendingSpeech.add(photoSay[lang] ?? photoSay['en']!);
   }
@@ -272,7 +370,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         controller: ctl,
         autofocus: true,
         keyboardType: numeric ? TextInputType.number : (f.type == 'email' ? TextInputType.emailAddress : TextInputType.text),
-        textCapitalization: f.type == 'ifsc' ? TextCapitalization.characters : TextCapitalization.none,
+        textCapitalization: f.type == 'ifsc' || f.type == 'pan' ? TextCapitalization.characters : TextCapitalization.none,
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 2),
         decoration: InputDecoration(
@@ -453,8 +551,13 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Future<void> _photo(ImageSource src) async {
     await interrupt();
     final bytes = await scanForm(fromGallery: src == ImageSource.gallery);
-    if (bytes == null) { session!.awaiting = null; send('[app: the person did not take a photo]', hidden: true); return; }
+    if (bytes == null) { session!.awaiting = null; return; } // backed out of the camera: wait for the person
     closeSheet();
+    await _readFormImage(bytes);
+  }
+
+  /// Read a picture of a blank form (a photo, a picked image or a PDF page) and open it
+  Future<void> _readFormImage(Uint8List bytes) async {
     setState(() => readingPhoto = bytes);
     sayAloud([t('reading')]);
     try {
@@ -593,7 +696,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
       closeSheet();
       final k = session!.awaiting?.kind;
       if (k == 'typing') session!.typingDeclined.addAll(session!.awaiting!.ids);
-      if (k == 'typing' || k == 'photo' || k == 'search') session!.awaiting = null;
+      if (k == 'typing' || k == 'photo' || k == 'search' || k == 'fetch') session!.awaiting = null;
     }
     if (!hidden) addMsg('you', tx);
     _addUserContent(hidden ? tx : prepareUserMessage(session!, tx));
@@ -751,7 +854,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
         titleSpacing: 14,
         title: const _Brand(),
         actions: [
-          _offlineButton(),
+          _offlineButton(compact: true),
           _langToggle(),
           IconButton(onPressed: _restart, icon: const Icon(Icons.refresh, color: muted), tooltip: 'Start again', visualDensity: VisualDensity.compact),
           _menu(),
@@ -767,8 +870,18 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
               steps: [t('readStep1'), t('readStep2'), t('readStep3'), t('readStep4')],
             ),
           ),
-        if (readingPhoto == null) _formCard(),
-        if (readingPhoto == null) Expanded(
+        if (fetching != null && readingPhoto == null)
+          Expanded(
+            child: FetchView(
+              title: t('fetchTitle'),
+              subtitle: fetching!.title.of(lang),
+              site: _site(fetching!),
+              steps: [t('fetchStep1'), t('fetchStep2').replaceAll('{source}', _site(fetching!)), t('fetchStep3'), t('fetchStep4')],
+              finished: fetchDone,
+            ),
+          ),
+        if (readingPhoto == null && fetching == null) _formCard(),
+        if (readingPhoto == null && fetching == null) Expanded(
           child: ListView.builder(
             controller: chatScroll,
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -903,7 +1016,7 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   }
 
   // Switches to the on-device app; anything being said or heard stops first
-  Widget _offlineButton() => OfflineButton(lang: lang, beforeOpen: interrupt);
+  Widget _offlineButton({bool compact = false}) => OfflineButton(lang: lang, beforeOpen: interrupt, compact: compact);
 
   Widget _langToggle() {
     Widget side(String code, String label) => GestureDetector(

@@ -185,6 +185,9 @@ Checked validateAnswer(FieldDef field, String raw, [DateTime? now]) {
     case 'email':
       final v = parseEmail(text);
       return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(v) ? Checked.ok(v) : const Checked.bad('errEmail');
+    case 'pan':
+      final v = spellOut(text);
+      return RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$').hasMatch(v) ? Checked.ok(v) : const Checked.bad('errPan');
     case 'ifsc':
       final v = spellOut(text);
       return RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$').hasMatch(v) ? Checked.ok(v) : const Checked.bad('errIfsc');
@@ -246,6 +249,13 @@ String? hindiAmountInWords(String value, {bool bare = false}) {
   part((n % 1000) ~/ 100, 'सौ');
   if (n % 100 > 0) parts.add(_hindiNumbers[n % 100]);
   return '${parts.join(' ')} रुपये${bare ? '' : ' मात्र'}';
+}
+
+/// The Indian tax year (April to March) a date falls in: "2026-27"
+String taxYear([DateTime? now]) {
+  now ??= DateTime.now();
+  final start = now.month >= 4 ? now.year : now.year - 1;
+  return '$start-${_pad((start + 1) % 100)}';
 }
 
 String todayDdMmYyyy([DateTime? now]) {

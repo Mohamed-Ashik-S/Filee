@@ -9,7 +9,10 @@ class OfflineButton extends StatelessWidget {
 
   /// Runs before the switch, to stop the voice and the microphone
   final Future<void> Function()? beforeOpen;
-  const OfflineButton({super.key, required this.lang, this.beforeOpen});
+
+  /// Icon only, for the crowded top bar of the chat
+  final bool compact;
+  const OfflineButton({super.key, required this.lang, this.beforeOpen, this.compact = false});
 
   static const _channel = MethodChannel('fillyyy/keyboard');
 
@@ -24,7 +27,14 @@ class OfflineButton extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
+  Widget build(BuildContext context) => compact
+      ? IconButton(
+          onPressed: () => _open(context),
+          tooltip: tr(lang, 'offline'),
+          icon: const Icon(Icons.cloud_off_outlined, color: ink),
+          visualDensity: VisualDensity.compact,
+        )
+      : TextButton.icon(
         onPressed: () => _open(context),
         icon: const Icon(Icons.cloud_off_outlined, size: 18),
         label: Text(tr(lang, 'offline')),
