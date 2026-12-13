@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  * Methods (all take "stage": "stable" or "preview"; preview + fast is Gemini Nano 4 Fast):
  *  - status   -> {status, model, features, tokenLimit}
  *  - download -> {status} after the download finishes (progress goes to logcat, tag FileeAiCore)
- *  - generate {system, user, temperature, topK, maxTokens, tools?, maxRounds?}
+ *  - generate {system, user, image?, temperature, topK, maxTokens, tools?, maxRounds?}  (image: a file path)
  *      -> {text, calls, rounds, ms, promptTokens, outputTokens}
  *    tools: [{name, description, params: {name: {type, description, enum?}}, required: [..]}]
  */
@@ -132,7 +132,16 @@ class AiCoreBridge(messenger: BinaryMessenger) {
         val user = call.argument<String>("user") ?: ""
         val tools = call.argument<List<Map<String, Any?>>>("tools")?.map(::declaration).orEmpty()
         val maxRounds = if (tools.isEmpty()) 1 else (call.argument<Int>("maxRounds") ?: 1)
-        val history = mutableListOf(content(Content.Role.USER) { text(user) })
+        // Optional picture (a form photo), sent before the words; scaled so its long side is at most 1024 px.
+        val bitmap = call.argument<String>("image")?.let { path ->
+            val b = android.graphics.BitmapFactory.decodeFile(path) ?: throw IllegalArgumentException("cannot read $path")
+            val scale = minOf(1f, 1024f / maxOf(b.width, b.height))
+            if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(b, (b.width * scale).toInt(), (b.height * scale).toInt(), true) else b
+        }
+        val history = mutableListOf(content(Content.Role.USER) {
+            bitmap?.let { image(it) }
+            text(user)
+        })
         val calls = mutableListOf<FunctionCall>()
         val seen = mutableSetOf<String>()
         var text = ""

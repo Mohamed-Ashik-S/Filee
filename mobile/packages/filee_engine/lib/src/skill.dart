@@ -116,9 +116,10 @@ class SkillField {
     );
   }
 
-  SkillField copyWith({String? id, FormBox? box}) => SkillField(
-        id: id ?? this.id, type: type, label: label, question: question, box: box ?? this.box, options: options,
-        optionBoxes: optionBoxes, cells: cells, rows: rows, help: help, helpOpen: helpOpen, derive: derive, erase: erase);
+  SkillField copyWith({String? id, FormBox? box, Bilingual? label, Bilingual? question, int? cells, Derive? derive, bool? erase, Map<String, FormBox>? optionBoxes, String? type, List<ChoiceOption>? options}) => SkillField(
+        id: id ?? this.id, type: type ?? this.type, label: label ?? this.label, question: question ?? this.question, box: box ?? this.box, options: options ?? this.options,
+        optionBoxes: optionBoxes ?? this.optionBoxes, cells: cells ?? this.cells, rows: rows, help: help, helpOpen: helpOpen,
+        derive: derive ?? this.derive, erase: erase ?? this.erase);
 }
 
 class HandStep {
@@ -178,9 +179,9 @@ class FormSkill {
   /// Fields the person is asked about (derived fields are filled by code).
   List<SkillField> get askable => fields.where((f) => f.derive == null).toList();
 
-  FormSkill withFields(List<SkillField> fields) => FormSkill(
+  FormSkill withFields(List<SkillField> fields, {List<HandStep>? handSteps}) => FormSkill(
       id: id, title: title, keywords: keywords, sample: sample, image: image, sourceName: sourceName,
-      sourceUrl: sourceUrl, bring: bring, handSteps: handSteps, fields: fields);
+      sourceUrl: sourceUrl, bring: bring, handSteps: handSteps ?? this.handSteps, fields: fields);
 }
 
 class Skills {

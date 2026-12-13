@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'agent_bench.dart';
 import 'speech_lab.dart';
+import 'form_read_bench.dart';
+import 'funsd_bench.dart';
 import 'translit_bench.dart';
 
 /// Phase 0 lab: pick a model file on the phone and run the agent eval set on it.
@@ -30,6 +32,14 @@ class _LabScreenState extends State<LabScreen> {
     _refresh().then((_) {
       final auto = widget.autoRun;
       if (auto == null || auto.isEmpty) return;
+      if (auto == 'funsd') {
+        _funsd.run();
+        return;
+      }
+      if (auto == 'formread') {
+        _formRead.run();
+        return;
+      }
       if (auto == 'translit') {
         _translit.run();
         return;
@@ -49,6 +59,8 @@ class _LabScreenState extends State<LabScreen> {
 
   final _nano = <String, String>{}; // stage -> status line
   final _translit = TranslitBench();
+  late final _formRead = FormReadBench(widget.forms);
+  final _funsd = FunsdBench();
 
   Future<void> _checkNano() async {
     for (final stage in ['stable', 'preview']) {
@@ -139,6 +151,28 @@ class _LabScreenState extends State<LabScreen> {
               title: const Text('Code converter vs Gemini Nano'),
               subtitle: Text(_translit.status.isEmpty ? '${translitCases.length} names and places' : _translit.status),
               trailing: FilledButton(onPressed: _translit.running ? null : _translit.run, child: const Text('Run')),
+            ),
+          ),
+        ),
+        const Divider(height: 32),
+        Text('Reading a form from its photo', style: t.titleMedium),
+        ListenableBuilder(
+          listenable: _formRead,
+          builder: (context, _) => Card(
+            child: ListTile(
+              title: const Text('Gemini Nano reads the library photos'),
+              subtitle: Text(_formRead.status.isEmpty ? 'Scored against our own field list' : _formRead.status),
+              trailing: FilledButton(onPressed: _formRead.running ? null : _formRead.run, child: const Text('Run')),
+            ),
+          ),
+        ),
+        ListenableBuilder(
+          listenable: _funsd,
+          builder: (context, _) => Card(
+            child: ListTile(
+              title: const Text('Scanned forms (FUNSD, answers whited out)'),
+              subtitle: Text(_funsd.status.isEmpty ? 'Needs the files in files/funsd' : _funsd.status),
+              trailing: FilledButton(onPressed: _funsd.running ? null : _funsd.run, child: const Text('Run')),
             ),
           ),
         ),

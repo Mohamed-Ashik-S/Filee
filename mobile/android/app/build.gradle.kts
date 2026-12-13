@@ -52,5 +52,7 @@ dependencies {
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     // Speech lab: AICore speech recognition, compared with the phone's recognizer (SpeechBridge.kt).
     implementation("com.google.mlkit:genai-speech-recognition:1.0.0-beta1")
+    // Reading a new form: on-device text recognition (bundled model, Devanagari and Latin), OcrBridge.kt.
+    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }

@@ -17,13 +17,14 @@ Future<File> exportFormPdf({
   required FormSkill form,
   required ui.Image? image,
   required Map<String, String> values,
+  Map<String, String>? drawn, // the answers written on the picture (default: all)
   required List<SkillField> later,
   required Lang lang,
   DateTime? now,
 }) async {
   now ??= DateTime.now();
   final pages = <PdfImagePage>[];
-  if (image != null) pages.add(await _formPage(form, image, values));
+  if (image != null) pages.add(await _formPage(form, image, drawn ?? values));
   pages.addAll(await _listPages(form, values, later, lang, now));
   final bytes = buildImagePdf(pages, title: form.title.en);
   final dir = Directory('${(await getTemporaryDirectory()).path}/pdf')..createSync(recursive: true);

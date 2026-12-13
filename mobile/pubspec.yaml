@@ -17,6 +17,7 @@ dependencies:
   llamadart: ^0.26.2
   path_provider: ^2.1.6
   share_plus: ^13.3.1
+  google_mlkit_document_scanner: ^0.7.2
 
 dev_dependencies:
   flutter_test:
@@ -29,3 +30,15 @@ flutter:
   # test/forms_in_sync_test.dart fails if the copy drifts from the original.
   assets:
     - assets/forms/
+  # Outfit (SIL Open Font License, assets/fonts/OFL.txt): bundled, as the app has no internet.
+  # Hindi letters come from the phone's own Noto Sans Devanagari.
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Regular.ttf
+        - asset: assets/fonts/Outfit-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Outfit-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Outfit-Bold.ttf
+          weight: 700

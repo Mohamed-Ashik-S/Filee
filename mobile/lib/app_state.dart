@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:filee_engine/filee_engine.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'agent/form_agent.dart';
+import 'agent/nano_hindi.dart';
 import 'agent/nano_latin.dart';
 
 /// App state. Holds the one Session (single source of truth for answers, plan section 4).
@@ -63,6 +65,17 @@ class FileeState extends ChangeNotifier {
     }
   }
 
+  /// A form read from the user's photo: its picture comes from the file, then filling starts as usual.
+  Future<void> openPhotoForm(FormSkill form, String imagePath, Set<String> notOnPhoto) async {
+    final codec = await ui.instantiateImageCodec(await File(imagePath).readAsBytes());
+    images[form.id] = (await codec.getNextFrame()).image;
+    open(form, notOnPhoto: notOnPhoto);
+  }
+
+  /// The answers that are written on the picture.
+  Map<String, String> drawnValues(Map<String, String> values) =>
+      {for (final e in values.entries) if (!notOnPhoto.contains(e.key)) e.key: e.value};
+
   Future<void> _loadImage(FormSkill form) async {
     final name = form.image.split('/').last;
     if (!RegExp(r'\.(jpe?g|png)$', caseSensitive: false).hasMatch(name)) return;
@@ -76,21 +89,78 @@ class FileeState extends ChangeNotifier {
     }
   }
 
+  /// The person asked for the answers to be written in Hindi. Off until they ask, and off again for each new form.
+  bool hindiFill = false;
+  bool hindiWorking = false;
+  bool hindiFailed = false; // at least one answer stays in English
+  final Map<String, String> _hindi = {}; // English answer -> Hindi
+
+  Future<void> setHindiFill(bool on) async {
+    hindiFill = on;
+    hindiFailed = false;
+    notifyListeners();
+    await writeHindi();
+  }
+
+  /// Converts the answers that are not yet in Hindi. An answer the model cannot write stays in English.
+  Future<void> writeHindi() async {
+    final s = session;
+    if (!hindiFill || hindiWorking || s == null) return;
+    hindiWorking = true;
+    final tried = <String>{};
+    try {
+      while (hindiFill && identical(session, s)) {
+        final values = s.values();
+        final next = [
+          for (final f in s.form.fields)
+            if (values[f.id] case final v? when needsHindi(f, v) && !_hindi.containsKey(v) && !tried.contains(v)) v
+        ].firstOrNull;
+        if (next == null) break;
+        tried.add(next);
+        notifyListeners();
+        try {
+          final hi = pickHindi(next, await NanoHindi.convert(next));
+          if (hi == null) {
+            hindiFailed = true;
+          } else {
+            _hindi[next] = hi;
+          }
+        } catch (e) {
+          debugPrint('Filee: Hindi writing failed ($e)');
+          hindiFailed = true;
+        }
+      }
+    } finally {
+      hindiWorking = false;
+      notifyListeners();
+    }
+  }
+
+  /// [values] as they go on the form: in Hindi when that was asked for.
+  Map<String, String> written(Map<String, String> values) {
+    final s = session;
+    if (!hindiFill || s == null) return values;
+    return hindiValues(s.form, values, {for (final e in values.entries) if (_hindi[e.value] != null) e.key: _hindi[e.value]!});
+  }
+
   void setLang(Lang l) {
     lang = l;
     notifyListeners();
   }
 
-  void open(FormSkill form) {
+  /// Fields of a form read from a photo whose place on the photo is not known: they are asked and listed, but not
+  /// written on the picture.
+  Set<String> notOnPhoto = {};
+
+  void open(FormSkill form, {Set<String> notOnPhoto = const {}}) {
+    this.notOnPhoto = {...notOnPhoto};
     said = null;
+    hindiFill = false;
     final s = Session(form);
     session = s;
     _show(s.current);
   }
 
-  /// One thing the person said or typed. Free speech goes to the agent when there is one; commands (repeat,
-  /// back, skip, yes...) and the yes / no to a read-back always go to code. If the agent fails, the guided flow
-  /// takes the answer instead.
   /// Our forms are in English. A name or place heard in Devanagari ("इंफाल") is written in English letters: Gemini
   /// Nano where the phone has it, checked by [pickLatin] so a name never loses letters, else the code converter.
   /// Text with numbers in it never goes to the model; masked `<NUM_n>` tokens stay as they are.
@@ -109,9 +179,19 @@ class FileeState extends ChangeNotifier {
   Future<String> _latinAnswer(Prompt p, String text) async =>
       p is Ask && wantsLatin(p.field.type) ? _latin(text) : text;
 
+  /// One thing the person said or typed. Free speech goes to the agent when there is one; commands (repeat,
+  /// back, skip, yes...) and the yes / no to a read-back always go to code. If the agent fails, the guided flow
+  /// takes the answer instead.
   Future<void> answer(String text) async {
     final s = session;
     if (s == null || text.trim().isEmpty || thinking) return;
+    final hindi = hindiFillCommand(text);
+    if (hindi != null) {
+      said = null;
+      _show(turn!); // the same question again
+      await setHindiFill(hindi);
+      return;
+    }
     final a = agent;
     final p = s.current.prompt;
     final command = parseCommand(text);
@@ -208,5 +288,6 @@ class FileeState extends ChangeNotifier {
     turn = t;
     turnCount++;
     notifyListeners();
+    writeHindi();
   }
 }

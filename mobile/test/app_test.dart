@@ -56,10 +56,11 @@ void main() {
 
     Future<void> say(String text) async {
       await tester.enterText(find.byKey(const Key('answer')), text);
-      await tester.tap(find.text('Send'));
+      await tester.tap(find.byKey(const Key('send')));
       await tester.pumpAndSettle();
     }
 
+    await tester.ensureVisible(find.text('AU Bank Withdrawal Slip'));
     await tester.tap(find.text('AU Bank Withdrawal Slip'));
     await tester.pumpAndSettle();
     expect(find.text('Question 1 of 4'), findsOneWidget);
@@ -72,13 +73,13 @@ void main() {
     await say('one two three four five six');
     expect(find.text('123456'), findsOneWidget);
     expect(state.session!.values()['bank_account'], isNull);
-    await tester.tap(find.text('Yes'));
+    await tester.tap(find.byKey(const Key('yes')));
     await tester.pumpAndSettle();
     expect(state.session!.values()['bank_account'], '123456');
 
     await say('jaipur');
     await say('5 thousand');
-    await tester.tap(find.text('Yes'));
+    await tester.tap(find.byKey(const Key('yes')));
     await tester.pumpAndSettle();
 
     // Review: worked-out values are there, nothing is final yet
@@ -98,7 +99,7 @@ void main() {
     await tester.runAsync(state.load);
     await tester.pumpWidget(FileeApp(state: state, voice: FakeVoice()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('हिंदी'));
+    await tester.tap(find.text('हिन्दी'));
     await tester.pumpAndSettle();
     expect(find.text('फ़ॉर्म लाइब्रेरी'), findsOneWidget);
   });
@@ -114,13 +115,14 @@ void main() {
     final voice = FakeVoice();
     await tester.pumpWidget(FileeApp(state: state, voice: voice));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('AU Bank Withdrawal Slip'));
     await tester.tap(find.text('AU Bank Withdrawal Slip'));
     await tester.pumpAndSettle();
     expect(find.text('AI'), findsOneWidget);
 
     Future<void> say(String text) async {
       await tester.enterText(find.byKey(const Key('answer')), text);
-      await tester.tap(find.text('Send'));
+      await tester.tap(find.byKey(const Key('send')));
       await tester.pumpAndSettle();
     }
 
@@ -135,7 +137,7 @@ void main() {
     expect(state.session!.values()['full_name'], 'RAMESH KUMAR');
     expect(state.session!.values()['amount'], isNull, reason: 'a number is kept only after yes');
     expect(find.text('5000'), findsOneWidget);
-    await tester.tap(find.text('Yes'));
+    await tester.tap(find.byKey(const Key('yes')));
     await tester.pumpAndSettle();
     expect(state.session!.values()['amount'], '5000');
     expect(find.text('Question 2 of 4'), findsOneWidget, reason: 'next open question: the account number');
@@ -150,17 +152,18 @@ void main() {
     await tester.runAsync(state.load);
     await tester.pumpWidget(FileeApp(state: state, voice: FakeVoice()));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('AU Bank Withdrawal Slip'));
     await tester.tap(find.text('AU Bank Withdrawal Slip'));
     await tester.pumpAndSettle();
 
     Future<void> say(String text) async {
       await tester.enterText(find.byKey(const Key('answer')), text);
-      await tester.tap(find.text('Send'));
+      await tester.tap(find.byKey(const Key('send')));
       await tester.pumpAndSettle();
     }
 
     Future<void> yes() async {
-      await tester.tap(find.text('Yes'));
+      await tester.tap(find.byKey(const Key('yes')));
       await tester.pumpAndSettle();
     }
 
