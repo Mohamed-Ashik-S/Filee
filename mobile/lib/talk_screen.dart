@@ -329,7 +329,13 @@ class _TalkScreenState extends State<TalkScreen> implements AgentUi {
   Future<void> requestPhoto() async {
     openPanel(t('photoTitle'), (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       PhotoGuide(lang),
-      const SizedBox(height: 14),
+      const SizedBox(height: 10),
+      Row(children: [
+        const Icon(Icons.library_add_outlined, size: 18, color: teal),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t('morePages'), style: const TextStyle(color: muted, fontSize: 14))),
+      ]),
+      const SizedBox(height: 12),
       FilledButton.icon(onPressed: () { closeSheet(); _photo(ImageSource.camera); }, icon: const Icon(Icons.photo_camera), label: Text(t('takePhoto'))),
       const SizedBox(height: 8),
       OutlinedButton.icon(onPressed: () { closeSheet(); _photo(ImageSource.gallery); }, icon: const Icon(Icons.image), label: Text(t('choosePhoto'))),
